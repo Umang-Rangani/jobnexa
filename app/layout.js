@@ -1,8 +1,9 @@
 import { Inter } from "next/font/google";
 import "./globals.css";
-import Navbar from "@/components/layout/Navbar";
 import ConditionalFooter from "@/components/layout/ConditionalFooter";
 import ConditionalNavbar from "@/components/layout/ConditionalNavbar";
+import Toaster from "@/components/common/Toaster";
+
 
 const inter = Inter({
   variable: "--font-inter",
@@ -27,8 +28,12 @@ export default function RootLayout({ children }) {
         suppressHydrationWarning
       >
         <ConditionalNavbar />
+
         {children}
+
         <ConditionalFooter />
+
+        <Toaster />
       </body>
     </html>
   );

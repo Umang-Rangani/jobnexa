@@ -6,6 +6,47 @@ import { getAuthUser } from "@/lib/auth";
 import Company from "@/models/Company";
 import Job from "@/models/Job";
 
+export async function GET() {
+  try {
+    const user = await getAuthUser();
+
+    if (!user) {
+      return Response.json(
+        { message: "Unauthorized. Please login." },
+        { status: 401 },
+      );
+    }
+
+    if (user.role !== "recruiter") {
+      return Response.json(
+        { message: "Access denied. Recruiter only." },
+        { status: 403 },
+      );
+    }
+
+    await connectDB();
+
+    const jobs = await Job.find({
+      recruiter: user.id,
+    })
+      .populate("company", "companyName logo")
+      .sort({ createdAt: -1 });
+
+    return Response.json(
+      {
+        success: true,
+        count: jobs.length,
+        jobs,
+      },
+      { status: 200 },
+    );
+  } catch (error) {
+    console.error("Get Recruiter Jobs Error:", error);
+
+    return Response.json({ message: "Failed to fetch jobs." }, { status: 500 });
+  }
+}
+
 // POST - Create New Job
 export async function POST(request) {
   try {

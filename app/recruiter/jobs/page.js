@@ -1,0 +1,202 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import axiosInstance from "@/lib/axios";
+import { toast } from "sonner";
+
+export default function ManageJobsPage() {
+  const [jobs, setJobs] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchJobs = async () => {
+    try {
+      setLoading(true);
+
+      const response = await axiosInstance.get("/recruiter/jobs");
+
+      setJobs(response.data.jobs || []);
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Failed to load jobs.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchJobs();
+  }, []);
+
+  const getStatusClass = (status) => {
+    const styles = {
+      pending: "bg-amber-50 text-amber-700",
+      approved: "bg-green-50 text-green-700",
+      rejected: "bg-red-50 text-red-700",
+      closed: "bg-slate-100 text-slate-700",
+    };
+
+    return styles[status] || "bg-slate-100 text-slate-700";
+  };
+
+  const formatDate = (date) => {
+    if (!date) return "N/A";
+
+    return new Date(date).toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+  };
+
+  const counts = {
+    total: jobs.length,
+    pending: jobs.filter((job) => job.status === "pending").length,
+    approved: jobs.filter((job) => job.status === "approved").length,
+    rejected: jobs.filter((job) => job.status === "rejected").length,
+    closed: jobs.filter((job) => job.status === "closed").length,
+  };
+
+  return (
+    <main className="min-h-screen bg-background">
+      {/* Header */}
+      <section className="border-b border-border bg-surface px-4 py-4 sm:px-6 lg:px-8">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-medium text-primary">RECRUITER PANEL</p>
+
+            <h1 className="mt-1 text-xl font-bold text-text">Manage Jobs</h1>
+
+            <p className="mt-1 text-xs text-text-muted">
+              View and manage all your job postings.
+            </p>
+          </div>
+
+          <Link
+            href="/recruiter/jobs/create"
+            className="rounded-lg bg-primary px-4 py-2.5 text-xs font-semibold text-white hover:bg-primary-hover"
+          >
+            + Post New Job
+          </Link>
+        </div>
+      </section>
+
+      <section className="space-y-5 px-3 py-5 sm:px-6 lg:px-8">
+        {/* Statistics */}
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {[
+            { title: "Total Jobs", value: counts.total },
+            { title: "Pending", value: counts.pending },
+            { title: "Approved", value: counts.approved },
+            { title: "Rejected", value: counts.rejected },
+            { title: "Closed", value: counts.closed },
+          ].map((item) => (
+            <div
+              key={item.title}
+              className="rounded-xl border border-border bg-surface p-4"
+            >
+              <p className="text-xs text-text-muted">{item.title}</p>
+              <h2 className="mt-2 text-2xl font-bold text-text">
+                {loading ? "—" : item.value}
+              </h2>
+            </div>
+          ))}
+        </div>
+
+        {/* Jobs Table */}
+        <div className="overflow-hidden rounded-xl border border-border bg-surface">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
+            <h2 className="text-sm font-bold text-text">All Job Postings</h2>
+
+            <button
+              onClick={fetchJobs}
+              disabled={loading}
+              className="rounded-lg border border-border px-3 py-2 text-xs font-semibold text-text hover:bg-background disabled:opacity-50"
+            >
+              {loading ? "Loading..." : "↻ Refresh"}
+            </button>
+          </div>
+
+          {loading ? (
+            <div className="py-12 text-center text-sm text-text-muted">
+              Loading jobs...
+            </div>
+          ) : jobs.length === 0 ? (
+            <div className="px-4 py-12 text-center">
+              <h3 className="text-sm font-bold text-text">
+                No Jobs Posted Yet
+              </h3>
+
+              <p className="mt-2 text-xs text-text-muted">
+                Start by creating your first job opening.
+              </p>
+
+              <Link
+                href="/recruiter/jobs/create"
+                className="mt-4 inline-block rounded-lg bg-primary px-4 py-2.5 text-xs font-semibold text-white hover:bg-primary-hover"
+              >
+                Post Your First Job
+              </Link>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[850px] text-left">
+                <thead className="bg-background">
+                  <tr className="text-[11px] font-semibold uppercase text-text-muted">
+                    <th className="px-4 py-3">Job Details</th>
+                    <th className="px-4 py-3">Job Type</th>
+                    <th className="px-4 py-3">Location</th>
+                    <th className="px-4 py-3">Posted Date</th>
+                    <th className="px-4 py-3">Status</th>
+                    <th className="px-4 py-3">Action</th>
+                  </tr>
+                </thead>
+
+                <tbody className="divide-y divide-border">
+                  {jobs.map((job) => (
+                    <tr key={job._id} className="text-xs">
+                      <td className="px-4 py-4">
+                        <p className="font-semibold text-text">{job.title}</p>
+
+                        <p className="mt-1 text-text-muted">
+                          {job.company?.companyName || "Company"}
+                        </p>
+                      </td>
+
+                      <td className="px-4 py-4">
+                        <p className="text-text">{job.employmentType}</p>
+                        <p className="mt-1 text-text-muted">{job.workMode}</p>
+                      </td>
+
+                      <td className="px-4 py-4 text-text">{job.location}</td>
+
+                      <td className="px-4 py-4 text-text-muted">
+                        {formatDate(job.createdAt)}
+                      </td>
+
+                      <td className="px-4 py-4">
+                        <span
+                          className={`rounded-full px-2.5 py-1 text-[10px] font-semibold capitalize ${getStatusClass(job.status)}`}
+                        >
+                          {job.status}
+                        </span>
+                      </td>
+
+                      <td className="px-4 py-4">
+                        <Link
+                          href={`/jobs/${job._id}`}
+                          className="font-semibold text-primary hover:underline"
+                        >
+                          View
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </section>
+    </main>
+  );
+}

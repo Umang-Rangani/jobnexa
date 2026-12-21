@@ -3,6 +3,10 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import axiosInstance from "@/lib/axios";
+import { toast } from "sonner";
+import Image from "next/image";
+import Breadcrumb from "@/components/common/Breadcrumb";
+import LoadingSpinner from "@/components/common/LoadingSpinner";
 
 export default function RecruiterCompanyPage() {
   const initialFormData = {
@@ -19,14 +23,11 @@ export default function RecruiterCompanyPage() {
   };
 
   const [formData, setFormData] = useState(initialFormData);
-  const [success, setSuccess] = useState("");
-  const [apiError, setApiError] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
   // upload 1.
   const [uploadingLogo, setUploadingLogo] = useState(false);
-  const [logoError, setLogoError] = useState("");
 
   // Load Company Profile
   useEffect(() => {
@@ -42,7 +43,7 @@ export default function RecruiterCompanyPage() {
           });
         }
       } catch (error) {
-        setApiError(
+        toast.error(
           error.response?.data?.message || "Failed to load company profile.",
         );
       } finally {
@@ -61,18 +62,12 @@ export default function RecruiterCompanyPage() {
       ...prev,
       [name]: value,
     }));
-
-    setSuccess("");
-    setApiError("");
   };
 
   const handleLogoUpload = async (event) => {
     const file = event.target.files?.[0];
 
     if (!file) return;
-
-    setLogoError("");
-    setSuccess("");
 
     const uploadData = new FormData();
     uploadData.append("logo", file);
@@ -90,9 +85,9 @@ export default function RecruiterCompanyPage() {
         logo: response.data.logo,
       }));
 
-      setSuccess("Company logo uploaded successfully!");
+      toast.success("Company logo uploaded successfully!");
     } catch (error) {
-      setLogoError(error.response?.data?.message || "Logo upload failed.");
+      toast.error(error.response?.data?.message || "Logo upload failed.");
     } finally {
       setUploadingLogo(false);
       event.target.value = "";
@@ -104,8 +99,6 @@ export default function RecruiterCompanyPage() {
     e.preventDefault();
 
     setSaving(true);
-    setSuccess("");
-    setApiError("");
 
     try {
       const response = await axiosInstance.post("/recruiter/company", formData);
@@ -116,9 +109,11 @@ export default function RecruiterCompanyPage() {
         foundedYear: response.data.company.foundedYear || "",
       });
 
-      setSuccess(response.data.message);
+      toast.success(
+        response.data.message || "Company profile saved successfully!",
+      );
     } catch (error) {
-      setApiError(
+      toast.error(
         error.response?.data?.message || "Failed to save company profile.",
       );
     } finally {
@@ -131,21 +126,21 @@ export default function RecruiterCompanyPage() {
 
   const labelClass = "mb-1.5 block text-xs font-semibold text-text";
 
+  if (loading) {
+    return <LoadingSpinner message="Loading company profile..." />;
+  }
+
   return (
     <main className="min-h-screen bg-background">
       {/* Page Header */}
       <section className="border-b border-border bg-surface px-4 py-4 sm:px-6 lg:px-8">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
           <div>
             <p className="text-xs font-medium text-primary">RECRUITER PANEL</p>
 
             <h1 className="mt-1 text-xl font-bold text-text">
               Company Profile
             </h1>
-
-            <p className="mt-1 text-xs text-text-muted">
-              Manage your company information and public profile.
-            </p>
           </div>
 
           <Link
@@ -155,6 +150,14 @@ export default function RecruiterCompanyPage() {
             ← Dashboard
           </Link>
         </div>
+
+        <Breadcrumb
+          items={[
+            { label: "Home", href: "/" },
+            { label: "Recruiter Dashboard", href: "/recruiter/dashboard" },
+            { label: "Company Profile" },
+          ]}
+        />
       </section>
 
       {/* Form Content */}
@@ -173,12 +176,6 @@ export default function RecruiterCompanyPage() {
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-5 p-5">
-              {apiError && (
-                <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
-                  {apiError}
-                </div>
-              )}
-
               {/* Logo */}
               <div>
                 <label className={labelClass}>Company Logo</label>
@@ -186,9 +183,11 @@ export default function RecruiterCompanyPage() {
                 <div className="flex flex-wrap items-center gap-4">
                   <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-xl border border-border bg-background">
                     {formData.logo ? (
-                      <img
+                      <Image
                         src={formData.logo}
                         alt="Company Logo"
+                        width={64}
+                        height={64}
                         className="h-full w-full object-cover"
                       />
                     ) : (
@@ -218,10 +217,6 @@ export default function RecruiterCompanyPage() {
                     <p className="mt-2 text-[10px] text-text-muted">
                       PNG, JPG or WEBP. Maximum size 2 MB.
                     </p>
-
-                    {logoError && (
-                      <p className="mt-2 text-xs text-red-500">{logoError}</p>
-                    )}
                   </div>
                 </div>
               </div>
@@ -366,21 +361,13 @@ export default function RecruiterCompanyPage() {
                 />
               </div>
 
-              {/* Success Message */}
-              {success && (
-                <div className="rounded-lg border border-green-200 bg-green-50 p-3 text-xs text-green-700">
-                  {success}
-                </div>
-              )}
-
               {/* Actions */}
               <div className="flex flex-wrap justify-end gap-3 border-t border-border pt-4">
                 <button
                   type="button"
                   onClick={() => {
                     setFormData(initialFormData);
-                    setSuccess("");
-                    setApiError("");
+                    toast.info("Form has been reset.");
                   }}
                   className="rounded-lg border border-border px-5 py-2.5 text-xs font-semibold text-text hover:bg-background"
                 >
@@ -389,14 +376,10 @@ export default function RecruiterCompanyPage() {
 
                 <button
                   type="submit"
-                  disabled={saving || loading}
+                  disabled={saving}
                   className="rounded-lg bg-primary px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {saving
-                    ? "Saving..."
-                    : loading
-                      ? "Loading..."
-                      : "Save Company Profile"}
+                  {saving ? "Saving..." : "Save Company Profile"}
                 </button>
               </div>
             </form>

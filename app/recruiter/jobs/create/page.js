@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import axiosInstance from "@/lib/axios";
+import { toast } from "sonner";
 
 export default function CreateJobPage() {
   const router = useRouter();
@@ -27,8 +28,6 @@ export default function CreateJobPage() {
 
   const [formData, setFormData] = useState(initialFormData);
   const [loading, setLoading] = useState(false);
-  const [success, setSuccess] = useState("");
-  const [apiError, setApiError] = useState("");
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -37,17 +36,12 @@ export default function CreateJobPage() {
       ...prev,
       [name]: value,
     }));
-
-    setSuccess("");
-    setApiError("");
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
     setLoading(true);
-    setSuccess("");
-    setApiError("");
 
     try {
       const payload = {
@@ -68,14 +62,15 @@ export default function CreateJobPage() {
 
       const response = await axiosInstance.post("/recruiter/jobs", payload);
 
-      setSuccess(response.data.message);
       setFormData(initialFormData);
+
+      toast.success(response.data.message || "Job posted successfully!");
 
       setTimeout(() => {
         router.push("/recruiter/dashboard");
       }, 1500);
     } catch (error) {
-      setApiError(error.response?.data?.message || "Failed to post job.");
+      toast.error(error.response?.data?.message || "Failed to post job.");
     } finally {
       setLoading(false);
     }
@@ -122,18 +117,6 @@ export default function CreateJobPage() {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-5 p-5">
-            {apiError && (
-              <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
-                {apiError}
-              </div>
-            )}
-
-            {success && (
-              <div className="rounded-lg border border-green-200 bg-green-50 p-3 text-xs text-green-700">
-                {success}
-              </div>
-            )}
-
             {/* Job Title */}
             <div>
               <label className={labelClass}>Job Title *</label>
@@ -366,8 +349,7 @@ export default function CreateJobPage() {
                 type="button"
                 onClick={() => {
                   setFormData(initialFormData);
-                  setSuccess("");
-                  setApiError("");
+                  toast.info("Job form has been reset.");
                 }}
                 className="rounded-lg border border-border px-5 py-2.5 text-xs font-semibold text-text hover:bg-background"
               >

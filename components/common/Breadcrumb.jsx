@@ -4,7 +4,7 @@ export default function Breadcrumb({ items = [] }) {
   return (
     <nav
       aria-label="Breadcrumb"
-      className="mb-4 flex flex-wrap items-center gap-2 text-xs text-text-muted"
+      className="mb-4 flex flex-wrap items-center gap-2 text-xs"
     >
       {items.map((item, index) => {
         const isLast = index === items.length - 1;
@@ -14,17 +14,17 @@ export default function Breadcrumb({ items = [] }) {
             key={`${item.label}-${index}`}
             className="flex items-center gap-2"
           >
-            {index > 0 && <span>/</span>}
+            {index > 0 && <span className="text-text-muted">/</span>}
 
             {item.href && !isLast ? (
-              <Link href={item.href} className="transition hover:text-primary">
+              <Link
+                href={item.href}
+                className="font-medium text-text-muted transition-colors hover:text-primary"
+              >
                 {item.label}
               </Link>
             ) : (
-              <span
-                className={isLast ? "font-medium text-text" : ""}
-                aria-current={isLast ? "page" : undefined}
-              >
+              <span className="font-semibold text-primary" aria-current="page">
                 {item.label}
               </span>
             )}
