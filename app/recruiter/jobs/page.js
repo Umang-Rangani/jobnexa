@@ -2,12 +2,18 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import RecruiterHeader from "@/components/layout/RecruiterHeader";
 import axiosInstance from "@/lib/axios";
 import { toast } from "sonner";
+import { Eye, Pencil, Trash2 } from "lucide-react";
+import DeleteConfirmModal from "@/components/common/DeleteConfirmModal";
 
 export default function ManageJobsPage() {
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [selectedJob, setSelectedJob] = useState(null);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const fetchJobs = async () => {
     try {
@@ -20,6 +26,36 @@ export default function ManageJobsPage() {
       toast.error(error.response?.data?.message || "Failed to load jobs.");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleDeleteClick = (job) => {
+    setSelectedJob(job);
+    setShowDeleteModal(true);
+  };
+
+  const handleDeleteJob = async () => {
+    if (!selectedJob || deleting) return;
+
+    try {
+      setDeleting(true);
+
+      const response = await axiosInstance.delete(
+        `/recruiter/jobs/${selectedJob._id}`,
+      );
+
+      toast.success(response.data.message || "Job deleted successfully!");
+
+      setJobs((prevJobs) =>
+        prevJobs.filter((job) => job._id !== selectedJob._id),
+      );
+
+      setShowDeleteModal(false);
+      setSelectedJob(null);
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Failed to delete job.");
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -57,146 +93,169 @@ export default function ManageJobsPage() {
   };
 
   return (
-    <main className="min-h-screen bg-background">
-      {/* Header */}
-      <section className="border-b border-border bg-surface px-4 py-4 sm:px-6 lg:px-8">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-xs font-medium text-primary">RECRUITER PANEL</p>
+    <>
+      {/* Common Recruiter Header */}
+      <RecruiterHeader />
 
-            <h1 className="mt-1 text-xl font-bold text-text">Manage Jobs</h1>
-
-            <p className="mt-1 text-xs text-text-muted">
-              View and manage all your job postings.
-            </p>
-          </div>
-
-          <Link
-            href="/recruiter/jobs/create"
-            className="rounded-lg bg-primary px-4 py-2.5 text-xs font-semibold text-white hover:bg-primary-hover"
-          >
-            + Post New Job
-          </Link>
-        </div>
-      </section>
-
-      <section className="space-y-5 px-3 py-5 sm:px-6 lg:px-8">
-        {/* Statistics */}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          {[
-            { title: "Total Jobs", value: counts.total },
-            { title: "Pending", value: counts.pending },
-            { title: "Approved", value: counts.approved },
-            { title: "Rejected", value: counts.rejected },
-            { title: "Closed", value: counts.closed },
-          ].map((item) => (
-            <div
-              key={item.title}
-              className="rounded-xl border border-border bg-surface p-4"
-            >
-              <p className="text-xs text-text-muted">{item.title}</p>
-              <h2 className="mt-2 text-2xl font-bold text-text">
-                {loading ? "—" : item.value}
-              </h2>
-            </div>
-          ))}
-        </div>
-
-        {/* Jobs Table */}
-        <div className="overflow-hidden rounded-xl border border-border bg-surface">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
-            <h2 className="text-sm font-bold text-text">All Job Postings</h2>
-
-            <button
-              onClick={fetchJobs}
-              disabled={loading}
-              className="rounded-lg border border-border px-3 py-2 text-xs font-semibold text-text hover:bg-background disabled:opacity-50"
-            >
-              {loading ? "Loading..." : "↻ Refresh"}
-            </button>
-          </div>
-
-          {loading ? (
-            <div className="py-12 text-center text-sm text-text-muted">
-              Loading jobs...
-            </div>
-          ) : jobs.length === 0 ? (
-            <div className="px-4 py-12 text-center">
-              <h3 className="text-sm font-bold text-text">
-                No Jobs Posted Yet
-              </h3>
-
-              <p className="mt-2 text-xs text-text-muted">
-                Start by creating your first job opening.
-              </p>
-
-              <Link
-                href="/recruiter/jobs/create"
-                className="mt-4 inline-block rounded-lg bg-primary px-4 py-2.5 text-xs font-semibold text-white hover:bg-primary-hover"
+      <main className="min-h-screen bg-background">
+        <section className="space-y-5 px-3 py-5 sm:px-6 lg:px-8">
+          {/* Statistics */}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            {[
+              { title: "Total Jobs", value: counts.total },
+              { title: "Pending", value: counts.pending },
+              { title: "Approved", value: counts.approved },
+              { title: "Rejected", value: counts.rejected },
+              { title: "Closed", value: counts.closed },
+            ].map((item) => (
+              <div
+                key={item.title}
+                className="rounded-xl border border-border bg-surface p-4"
               >
-                Post Your First Job
-              </Link>
+                <p className="text-xs text-text-muted">{item.title}</p>
+                <h2 className="mt-2 text-2xl font-bold text-text">
+                  {loading ? "—" : item.value}
+                </h2>
+              </div>
+            ))}
+          </div>
+
+          {/* Jobs Table */}
+          <div className="overflow-hidden rounded-xl border border-border bg-surface">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
+              <h2 className="text-sm font-bold text-text">All Job Postings</h2>
+
+              <button
+                onClick={fetchJobs}
+                disabled={loading}
+                className="rounded-lg border border-border px-3 py-2 text-xs font-semibold text-text hover:bg-background disabled:opacity-50"
+              >
+                {loading ? "Loading..." : "↻ Refresh"}
+              </button>
             </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[850px] text-left">
-                <thead className="bg-background">
-                  <tr className="text-[11px] font-semibold uppercase text-text-muted">
-                    <th className="px-4 py-3">Job Details</th>
-                    <th className="px-4 py-3">Job Type</th>
-                    <th className="px-4 py-3">Location</th>
-                    <th className="px-4 py-3">Posted Date</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3">Action</th>
-                  </tr>
-                </thead>
 
-                <tbody className="divide-y divide-border">
-                  {jobs.map((job) => (
-                    <tr key={job._id} className="text-xs">
-                      <td className="px-4 py-4">
-                        <p className="font-semibold text-text">{job.title}</p>
+            {loading ? (
+              <div className="py-12 text-center text-sm text-text-muted">
+                Loading jobs...
+              </div>
+            ) : jobs.length === 0 ? (
+              <div className="px-4 py-12 text-center">
+                <h3 className="text-sm font-bold text-text">
+                  No Jobs Posted Yet
+                </h3>
 
-                        <p className="mt-1 text-text-muted">
-                          {job.company?.companyName || "Company"}
-                        </p>
-                      </td>
+                <p className="mt-2 text-xs text-text-muted">
+                  Start by creating your first job opening.
+                </p>
 
-                      <td className="px-4 py-4">
-                        <p className="text-text">{job.employmentType}</p>
-                        <p className="mt-1 text-text-muted">{job.workMode}</p>
-                      </td>
-
-                      <td className="px-4 py-4 text-text">{job.location}</td>
-
-                      <td className="px-4 py-4 text-text-muted">
-                        {formatDate(job.createdAt)}
-                      </td>
-
-                      <td className="px-4 py-4">
-                        <span
-                          className={`rounded-full px-2.5 py-1 text-[10px] font-semibold capitalize ${getStatusClass(job.status)}`}
-                        >
-                          {job.status}
-                        </span>
-                      </td>
-
-                      <td className="px-4 py-4">
-                        <Link
-                          href={`/jobs/${job._id}`}
-                          className="font-semibold text-primary hover:underline"
-                        >
-                          View
-                        </Link>
-                      </td>
+                <Link
+                  href="/recruiter/jobs/create"
+                  className="mt-4 inline-block rounded-lg bg-primary px-4 py-2.5 text-xs font-semibold text-white hover:bg-primary-hover"
+                >
+                  Post Your First Job
+                </Link>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full  text-center">
+                  <thead className="bg-background">
+                    <tr className="text-[11px] font-semibold uppercase text-text-muted">
+                      <th className="px-4 py-3">Job Details</th>
+                      <th className="px-4 py-3">Job Type</th>
+                      <th className="px-4 py-3">Location</th>
+                      <th className="px-4 py-3">Posted Date</th>
+                      <th className="px-4 py-3">Status</th>
+                      <th className="px-4 py-3">Action</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      </section>
-    </main>
+                  </thead>
+
+                  <tbody className="divide-y divide-border">
+                    {jobs.map((job) => (
+                      <tr key={job._id} className="text-xs">
+                        <td className="px-4 py-4">
+                          <p className="font-semibold text-text">{job.title}</p>
+                          <p className="mt-1 text-text-muted">
+                            {job.company?.companyName || "Company"}
+                          </p>
+                        </td>
+
+                        <td className="px-4 py-4">
+                          <p className="text-text">{job.employmentType}</p>
+                          <p className="mt-1 text-text-muted">{job.workMode}</p>
+                        </td>
+
+                        <td className="px-4 py-4 text-text">{job.location}</td>
+
+                        <td className="px-4 py-4 text-text-muted">
+                          {formatDate(job.createdAt)}
+                        </td>
+
+                        <td className="px-4 py-4">
+                          <span
+                            className={`rounded-full px-2.5 py-1 text-[10px] font-semibold capitalize ${getStatusClass(job.status)}`}
+                          >
+                            {job.status}
+                          </span>
+                        </td>
+
+                        <td className="px-4 py-4">
+                          <div className="flex items-center justify-center gap-2">
+                            {/* View */}
+                            <Link
+                              href={`/recruiter/jobs/${job._id}`}
+                              title="View Job"
+                              aria-label="View Job"
+                              className="rounded-lg border border-border p-2 text-primary transition hover:bg-primary-light"
+                            >
+                              <Eye size={16} />
+                            </Link>
+
+                            {/* Edit */}
+                            <Link
+                              href={`/recruiter/jobs/edit/${job._id}`}
+                              title="Edit Job"
+                              aria-label="Edit Job"
+                              className="rounded-lg border border-border p-2 text-green-600 transition hover:bg-green-50"
+                            >
+                              <Pencil size={16} />
+                            </Link>
+
+                            {/* Delete */}
+                            {/* Delete */}
+                            <button
+                              type="button"
+                              title="Delete Job"
+                              aria-label="Delete Job"
+                              onClick={() => handleDeleteClick(job)}
+                              className="rounded-lg border border-border p-2 text-red-600 transition hover:bg-red-50"
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </section>
+
+        <DeleteConfirmModal
+          isOpen={showDeleteModal}
+          onClose={() => {
+            if (deleting) return;
+
+            setShowDeleteModal(false);
+            setSelectedJob(null);
+          }}
+          onConfirm={handleDeleteJob}
+          loading={deleting}
+          title="Delete Job"
+          message={`Are you sure you want to delete "${selectedJob?.title}"? This action cannot be undone.`}
+        />
+      </main>
+    </>
   );
 }
