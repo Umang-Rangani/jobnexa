@@ -13,8 +13,11 @@ import {
   CheckCircle,
   XCircle,
   RefreshCw,
+  ClipboardList,
 } from "lucide-react";
+
 import LoadingSpinner from "@/components/common/LoadingSpinner";
+import AdminHeader from "@/components/layout/AdminHeader";
 
 export default function AdminJobsPage() {
   const [jobs, setJobs] = useState([]);
@@ -53,7 +56,6 @@ export default function AdminJobsPage() {
 
       toast.success(response.data.message);
 
-      // Remove reviewed job from pending list
       setJobs((prevJobs) => prevJobs.filter((job) => job._id !== jobId));
     } catch (error) {
       toast.error(
@@ -64,33 +66,12 @@ export default function AdminJobsPage() {
     }
   };
 
-  if (loading) {
-    return <LoadingSpinner message="Loading pending jobs..." />;
-  }
-
   return (
     <div className="min-h-screen bg-background">
-      <main className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6">
-        {/* Page Header */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-bold text-text">Job Approval</h1>
-            <p className="mt-1 text-sm text-text-muted">
-              Review and approve job postings submitted by recruiters.
-            </p>
-          </div>
+      {/* Reusable Admin Header */}
+      <AdminHeader />
 
-          <button
-            type="button"
-            onClick={fetchPendingJobs}
-            disabled={loading}
-            className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-4 py-2 text-sm font-medium text-text hover:bg-background"
-          >
-            <RefreshCw size={16} />
-            Refresh
-          </button>
-        </div>
-
+      <main className="mx-auto space-y-5 px-4 py-6 sm:px-6">
         {/* Pending Count */}
         <div className="rounded-xl border border-border bg-surface p-5">
           <div className="flex items-center gap-3">
@@ -100,6 +81,7 @@ export default function AdminJobsPage() {
 
             <div>
               <p className="text-sm text-text-muted">Pending Approval</p>
+
               <h2 className="text-2xl font-bold text-text">{jobs.length}</h2>
             </div>
           </div>
@@ -107,17 +89,40 @@ export default function AdminJobsPage() {
 
         {/* Jobs List */}
         <section className="overflow-hidden rounded-xl border border-border bg-surface">
-          <div className="flex items-center justify-between border-b border-border px-5 py-4">
-            <h2 className="font-semibold text-text">
-              Pending Job Applications
-            </h2>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
+            <div className="flex items-center gap-2">
+              <ClipboardList size={19} className="text-primary" />
 
-            <span className="rounded-full bg-yellow-100 px-3 py-1 text-xs font-semibold text-yellow-700">
-              {jobs.length} Pending
-            </span>
+              <h2 className="font-semibold text-text">
+                Pending Job Applications
+              </h2>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <span className="rounded-full bg-yellow-100 px-3 py-1 text-xs font-semibold text-yellow-700">
+                {jobs.length} Pending
+              </span>
+
+              <button
+                type="button"
+                onClick={fetchPendingJobs}
+                disabled={loading || updatingId !== null}
+                className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium text-text transition hover:bg-background disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <RefreshCw
+                  size={15}
+                  className={loading ? "animate-spin" : ""}
+                />
+                Refresh
+              </button>
+            </div>
           </div>
 
-          {jobs.length === 0 ? (
+          {loading ? (
+            <div className="py-12">
+              <LoadingSpinner message="Loading pending jobs..." />
+            </div>
+          ) : jobs.length === 0 ? (
             <div className="px-5 py-14 text-center">
               <BriefcaseBusiness
                 size={42}
@@ -143,8 +148,8 @@ export default function AdminJobsPage() {
                       {job.company?.logo ? (
                         <img
                           src={job.company.logo}
-                          alt={job.company.companyName}
-                          className="h-12 w-12 rounded-lg border border-border object-cover"
+                          alt={job.company.companyName || "Company"}
+                          className="h-12 w-12 shrink-0 rounded-lg border border-border object-cover"
                         />
                       ) : (
                         <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary-light text-primary">
@@ -159,7 +164,7 @@ export default function AdminJobsPage() {
                           {job.company?.companyName || "Company not available"}
                         </p>
 
-                        <p className="mt-1 text-xs text-text-muted">
+                        <p className="mt-1 break-all text-xs text-text-muted">
                           Recruiter: {job.recruiter?.name || "N/A"}
                           {" · "}
                           {job.recruiter?.email || ""}
@@ -167,6 +172,7 @@ export default function AdminJobsPage() {
                       </div>
                     </div>
 
+                    {/* Job Meta Information */}
                     <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs text-text-muted">
                       <span className="flex items-center gap-1.5">
                         <MapPin size={14} />
@@ -185,11 +191,11 @@ export default function AdminJobsPage() {
                     </div>
                   </div>
 
-                  {/* Actions */}
+                  {/* Action Buttons */}
                   <div className="flex flex-wrap items-center gap-2">
                     <Link
                       href={`/admin/jobs/${job._id}`}
-                      className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-medium text-text hover:bg-background"
+                      className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-medium text-text transition hover:bg-background"
                     >
                       <Eye size={16} />
                       View
@@ -199,9 +205,10 @@ export default function AdminJobsPage() {
                       type="button"
                       onClick={() => handleJobStatus(job._id, "approved")}
                       disabled={updatingId !== null}
-                      className="inline-flex items-center gap-2 rounded-lg bg-green-600 px-3 py-2 text-sm font-medium text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="inline-flex items-center gap-2 rounded-lg bg-green-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <CheckCircle size={16} />
+
                       {updatingId === job._id ? "Updating..." : "Approve"}
                     </button>
 
@@ -209,10 +216,11 @@ export default function AdminJobsPage() {
                       type="button"
                       onClick={() => handleJobStatus(job._id, "rejected")}
                       disabled={updatingId !== null}
-                      className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-3 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <XCircle size={16} />
-                      Reject
+
+                      {updatingId === job._id ? "Updating..." : "Reject"}
                     </button>
                   </div>
                 </div>

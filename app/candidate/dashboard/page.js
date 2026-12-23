@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth";
+import connectDB from "@/lib/db";
+import Application from "@/models/Application";
 import CandidateHeader from "@/components/layout/CandidateHeader";
+
 import {
   BriefcaseBusiness,
   FileText,
   Bookmark,
-  CalendarDays,
   UserRound,
   ArrowRight,
   Search,
@@ -30,31 +32,70 @@ export default async function CandidateDashboard() {
 
   const user = result.user;
 
-  // Temporary Statistics (Will connect with APIs later)
+  // Connect Database
+  await connectDB();
+
+  // Application Statistics
+  const totalApplications = await Application.countDocuments({
+    candidate: user.id,
+  });
+
+  const shortlisted = await Application.countDocuments({
+    candidate: user.id,
+    status: "shortlisted",
+  });
+
+  const pending = await Application.countDocuments({
+    candidate: user.id,
+    status: "pending",
+  });
+
+  const rejected = await Application.countDocuments({
+    candidate: user.id,
+    status: "rejected",
+  });
+
+  // Recent 5 Applications
+  const recentApplications = await Application.find({
+    candidate: user.id,
+  })
+    .populate({
+      path: "job",
+      select: "title location employmentType company",
+      populate: {
+        path: "company",
+        select: "companyName logo",
+      },
+    })
+    .sort({ createdAt: -1 })
+    .limit(5)
+    .lean();
+
+  // Statistics
   const stats = [
     {
       title: "Total Applications",
-      value: 0,
+      value: totalApplications,
       icon: FileText,
       color: "bg-blue-100 text-blue-600",
     },
     {
       title: "Shortlisted",
-      value: 0,
+      value: shortlisted,
       icon: CheckCircle,
       color: "bg-green-100 text-green-600",
     },
     {
       title: "Pending",
-      value: 0,
+      value: pending,
       icon: Clock,
       color: "bg-yellow-100 text-yellow-600",
     },
     {
-      title: "Saved Jobs",
-      value: 0,
-      icon: Bookmark,
-      color: "bg-purple-100 text-purple-600",
+      title: "Rejected",
+      value: rejected,
+      icon: XCircle,
+      color: "bg-red-100 text-red-600",
     },
   ];
 
@@ -89,7 +130,7 @@ export default async function CandidateDashboard() {
     <div className="min-h-screen bg-background">
       <CandidateHeader userName={user.name} />
 
-      <main className="mx-auto  space-y-6 px-4 py-6 sm:px-6">
+      <main className="mx-auto space-y-6 px-4 py-6 sm:px-6">
         {/* Welcome Section */}
         <section className="overflow-hidden rounded-xl bg-primary p-6 text-white sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-5">
@@ -208,7 +249,6 @@ export default async function CandidateDashboard() {
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-5">
             <div>
               <h2 className="font-bold text-text">Recent Applications</h2>
-
               <p className="mt-1 text-xs text-text-muted">
                 Your recently submitted job applications.
               </p>
@@ -222,26 +262,91 @@ export default async function CandidateDashboard() {
             </Link>
           </div>
 
-          <div className="px-5 py-12 text-center">
-            <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-primary-light text-primary">
-              <FileText size={27} />
+          {recentApplications.length === 0 ? (
+            <div className="px-5 py-12 text-center">
+              <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-primary-light text-primary">
+                <FileText size={27} />
+              </div>
+
+              <h3 className="font-semibold text-text">No Applications Yet</h3>
+
+              <p className="mx-auto mt-2 max-w-sm text-sm text-text-muted">
+                You haven't applied for any jobs yet. Explore available jobs and
+                start your career journey.
+              </p>
+
+              <Link
+                href="/jobs"
+                className="mt-5 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-hover"
+              >
+                Browse Jobs
+                <ArrowRight size={16} />
+              </Link>
             </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-background text-xs text-text-muted">
+                  <tr>
+                    <th className="px-5 py-3 font-semibold">Job Details</th>
+                    <th className="px-5 py-3 font-semibold">Job Type</th>
+                    <th className="px-5 py-3 font-semibold">Applied Date</th>
+                    <th className="px-5 py-3 font-semibold">Status</th>
+                  </tr>
+                </thead>
 
-            <h3 className="font-semibold text-text">No Applications Yet</h3>
+                <tbody className="divide-y divide-border">
+                  {recentApplications.map((application) => (
+                    <tr key={application._id.toString()}>
+                      <td className="px-5 py-4">
+                        <p className="font-semibold text-text">
+                          {application.job?.title || "Job Unavailable"}
+                        </p>
+                        <p className="mt-1 text-xs text-text-muted">
+                          {application.job?.company?.companyName ||
+                            "Company Unavailable"}
+                        </p>
+                        <p className="mt-1 text-xs text-text-muted">
+                          {application.job?.location || ""}
+                        </p>
+                      </td>
 
-            <p className="mx-auto mt-2 max-w-sm text-sm text-text-muted">
-              You haven't applied for any jobs yet. Explore available jobs and
-              start your career journey.
-            </p>
+                      <td className="px-5 py-4 text-text-muted">
+                        {application.job?.employmentType || "-"}
+                      </td>
 
-            <Link
-              href="/jobs"
-              className="mt-5 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-hover"
-            >
-              Browse Jobs
-              <ArrowRight size={16} />
-            </Link>
-          </div>
+                      <td className="px-5 py-4 text-text-muted">
+                        {new Date(application.createdAt).toLocaleDateString(
+                          "en-IN",
+                          {
+                            day: "2-digit",
+                            month: "short",
+                            year: "numeric",
+                          },
+                        )}
+                      </td>
+
+                      <td className="px-5 py-4">
+                        <span
+                          className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold capitalize ${
+                            application.status === "shortlisted"
+                              ? "bg-green-100 text-green-700"
+                              : application.status === "rejected"
+                                ? "bg-red-100 text-red-700"
+                                : application.status === "reviewed"
+                                  ? "bg-blue-100 text-blue-700"
+                                  : "bg-yellow-100 text-yellow-700"
+                          }`}
+                        >
+                          {application.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </section>
 
         {/* Getting Started */}

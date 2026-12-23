@@ -80,7 +80,7 @@ export default function Navbar() {
   const accountDashboard = dashboardLink[user?.role] || "/";
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border bg-surface shadow-sm">
+    <header className="sticky top-0 z-[100] border-b border-border bg-surface shadow-sm">
       <nav className="mx-auto flex h-16 w-full items-center justify-between px-3 sm:px-5 lg:px-8">
         {/* Logo */}
         <Link href="/" className="flex shrink-0 items-center gap-2">
@@ -145,7 +145,7 @@ export default function Navbar() {
               </button>
 
               {isAccountOpen && (
-                <div className="absolute right-0 top-full z-50 mt-2 w-52 rounded-xl border border-border bg-surface p-2 shadow-lg">
+                <div className="absolute right-0 top-full z-110 mt-2 w-52 rounded-xl border border-border bg-surface p-2 shadow-lg">
                   <div className="border-b border-border px-3 py-2">
                     <p className="truncate text-sm font-semibold text-text">
                       {user.name}

@@ -51,7 +51,7 @@ export default function CandidateHeader({ userName }) {
       : menuItems[0]);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border bg-surface shadow-sm">
+    <header className="relative z-40 border-b border-border bg-surface shadow-sm">
       {/* Header Information */}
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
         <div>

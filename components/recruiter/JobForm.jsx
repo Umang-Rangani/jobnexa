@@ -149,32 +149,26 @@ export default function JobForm({ mode = "create", jobId = null }) {
       <RecruiterHeader />
 
       <main className="min-h-screen bg-background">
-        <section className="space-y-5 px-3 py-5 sm:px-6 lg:px-8">
-          {/* Job Form Card */}
-          <div className="rounded-xl border border-border bg-surface ">
-            {/* Form Header */}
-            <div className="border-b border-border px-5 py-4">
-              <h2 className="text-sm font-bold text-text">
-                {isEdit ? "Edit Job Information" : "Job Information"}
-              </h2>
+        <section className="w-full px-3 py-5 sm:px-6 lg:px-8">
+          {/* Page Heading */}
+          <h1 className="mb-4 text-lg font-bold text-text">
+            {isEdit ? "Edit Job Information" : "Create Job Information"}
+          </h1>
 
-              <p className="mt-1 text-xs text-text-muted">
-                {isEdit
-                  ? "Update the details of your job opening."
-                  : "Fill in the details about your job opening."}
-              </p>
-            </div>
-          </div>
-
-          {/* Breadcrumb - Outside Job Form Card */}
+          {/* Breadcrumb */}
           <Breadcrumb
             items={[
+              { label: "Home", href: "/" },
               { label: "Recruiter", href: "/recruiter/dashboard" },
               { label: "Manage Jobs", href: "/recruiter/jobs" },
               { label: isEdit ? "Edit Job" : "Create Job" },
             ]}
           />
+
+          {/* Job Form Card */}
           <div className="rounded-xl border border-border bg-surface">
+      
+
             {/* Form */}
             <form onSubmit={handleSubmit} className="space-y-5 p-5">
               {/* Job Title */}

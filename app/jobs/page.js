@@ -2,94 +2,20 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-
-const jobs = [
-  {
-    id: 1,
-    company: "Google",
-    logo: "G",
-    role: "Frontend Developer",
-    location: "Ahmedabad, India",
-    type: "Full Time",
-    workMode: "On-site",
-    experience: "1-3 Years",
-    salary: "₹8 - 12 LPA",
-    color: "bg-blue-100 text-blue-700",
-    posted: "2 days ago",
-  },
-  {
-    id: 2,
-    company: "Microsoft",
-    logo: "M",
-    role: "UI/UX Designer",
-    location: "Bangalore, India",
-    type: "Full Time",
-    workMode: "Hybrid",
-    experience: "2-4 Years",
-    salary: "₹6 - 10 LPA",
-    color: "bg-indigo-100 text-indigo-700",
-    posted: "1 day ago",
-  },
-  {
-    id: 3,
-    company: "Amazon",
-    logo: "A",
-    role: "Full Stack Developer",
-    location: "Remote",
-    type: "Full Time",
-    workMode: "Remote",
-    experience: "2-5 Years",
-    salary: "₹10 - 15 LPA",
-    color: "bg-orange-100 text-orange-700",
-    posted: "3 days ago",
-  },
-  {
-    id: 4,
-    company: "Adobe",
-    logo: "A",
-    role: "Product Designer",
-    location: "Pune, India",
-    type: "Part Time",
-    workMode: "On-site",
-    experience: "1-3 Years",
-    salary: "₹7 - 11 LPA",
-    color: "bg-red-100 text-red-700",
-    posted: "4 days ago",
-  },
-  {
-    id: 5,
-    company: "Infosys",
-    logo: "I",
-    role: "Backend Developer",
-    location: "Ahmedabad, India",
-    type: "Full Time",
-    workMode: "On-site",
-    experience: "Fresher",
-    salary: "₹5 - 8 LPA",
-    color: "bg-cyan-100 text-cyan-700",
-    posted: "5 days ago",
-  },
-  {
-    id: 6,
-    company: "TCS",
-    logo: "T",
-    role: "Data Analyst",
-    location: "Mumbai, India",
-    type: "Full Time",
-    workMode: "Hybrid",
-    experience: "0-2 Years",
-    salary: "₹4 - 7 LPA",
-    color: "bg-purple-100 text-purple-700",
-    posted: "1 week ago",
-  },
-];
+import axiosInstance from "@/lib/axios";
+import { toast } from "sonner";
+import LoadingSpinner from "@/components/common/LoadingSpinner";
 
 export default function JobsPage() {
+  const [jobs, setJobs] = useState([]);
+  const [loading, setLoading] = useState(true);
+
   const [selectedTypes, setSelectedTypes] = useState([]);
   const [selectedExperiences, setSelectedExperiences] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedWorkModes, setSelectedWorkModes] = useState([]);
   const [locationSearch, setLocationSearch] = useState("");
+
   const [appliedSearch, setAppliedSearch] = useState({
     keyword: "",
     location: "",
@@ -100,13 +26,90 @@ export default function JobsPage() {
 
   const jobsPerPage = 4;
 
+  // Format Salary
+  const formatSalary = (min, max) => {
+    if (min && max) {
+      return `₹${(min / 100000).toFixed(1)} - ${(max / 100000).toFixed(1)} LPA`;
+    }
+
+    if (min) {
+      return `From ₹${(min / 100000).toFixed(1)} LPA`;
+    }
+
+    if (max) {
+      return `Up to ₹${(max / 100000).toFixed(1)} LPA`;
+    }
+
+    return "Not Disclosed";
+  };
+
+  // Format Posted Date
+  const getPostedDate = (date) => {
+    const days = Math.floor(
+      (Date.now() - new Date(date).getTime()) / (1000 * 60 * 60 * 24),
+    );
+
+    if (days <= 0) return "Today";
+    if (days === 1) return "1 day ago";
+
+    if (days < 7) return `${days} days ago`;
+
+    const weeks = Math.floor(days / 7);
+
+    return weeks === 1 ? "1 week ago" : `${weeks} weeks ago`;
+  };
+
+  // Fetch Jobs From API
+  const fetchJobs = async () => {
+    try {
+      setLoading(true);
+
+      const response = await axiosInstance.get("/jobs");
+
+      if (response.data.success) {
+        const formattedJobs = response.data.jobs.map((job) => ({
+          id: job._id,
+          company: job.company?.companyName || "Company",
+          logo: job.company?.companyName?.charAt(0).toUpperCase() || "C",
+          role: job.title,
+          location: job.location,
+          type: job.employmentType,
+          workMode: job.workMode,
+          experience: job.experience,
+          salary: formatSalary(job.salaryMin, job.salaryMax),
+          salaryMin: job.salaryMin ?? 0,
+          salaryMax: job.salaryMax ?? 0,
+          createdAt: job.createdAt,
+          posted: getPostedDate(job.createdAt),
+          color: "bg-primary-light text-primary",
+        }));
+
+        setJobs(formattedJobs);
+      }
+    } catch (error) {
+      console.error("Fetch Jobs Error:", error);
+
+      toast.error(error.response?.data?.message || "Failed to fetch jobs.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchJobs();
+  }, []);
+
+  // Filter Jobs
   const filteredJobs = jobs.filter((job) => {
+    const keyword = appliedSearch.keyword.toLowerCase();
+    const location = appliedSearch.location.toLowerCase();
+
     const matchesType =
       selectedTypes.length === 0 || selectedTypes.includes(job.type);
 
     const matchesSearch =
-      job.role.toLowerCase().includes(appliedSearch.keyword.toLowerCase()) ||
-      job.company.toLowerCase().includes(appliedSearch.keyword.toLowerCase());
+      job.role.toLowerCase().includes(keyword) ||
+      job.company.toLowerCase().includes(keyword);
 
     const matchesExperience =
       selectedExperiences.length === 0 ||
@@ -116,9 +119,7 @@ export default function JobsPage() {
       selectedWorkModes.length === 0 ||
       selectedWorkModes.includes(job.workMode);
 
-    const matchesLocation = job.location
-      .toLowerCase()
-      .includes(appliedSearch.location.toLowerCase());
+    const matchesLocation = job.location.toLowerCase().includes(location);
 
     return (
       matchesType &&
@@ -129,35 +130,35 @@ export default function JobsPage() {
     );
   });
 
+  // Sort Jobs
   const sortedJobs = [...filteredJobs].sort((a, b) => {
     if (sortBy === "latest") {
-      return a.id - b.id;
+      return new Date(b.createdAt) - new Date(a.createdAt);
     }
 
     if (sortBy === "oldest") {
-      return b.id - a.id;
+      return new Date(a.createdAt) - new Date(b.createdAt);
     }
 
-    const salaryA = Number(a.salary.match(/\d+/g)[0]);
-    const salaryB = Number(b.salary.match(/\d+/g)[0]);
-
     if (sortBy === "high-low") {
-      return salaryB - salaryA;
+      return b.salaryMax - a.salaryMax;
     }
 
     if (sortBy === "low-high") {
-      return salaryA - salaryB;
+      return a.salaryMin - b.salaryMin;
     }
 
     return 0;
   });
 
+  // Pagination
   const totalPages = Math.ceil(sortedJobs.length / jobsPerPage);
 
   const startIndex = (currentPage - 1) * jobsPerPage;
 
   const currentJobs = sortedJobs.slice(startIndex, startIndex + jobsPerPage);
 
+  // Reset Page When Filters Change
   useEffect(() => {
     setCurrentPage(1);
   }, [
@@ -168,12 +169,31 @@ export default function JobsPage() {
     sortBy,
   ]);
 
+  // Clear All Filters
+  const clearFilters = () => {
+    setSelectedTypes([]);
+    setSelectedWorkModes([]);
+    setSelectedExperiences([]);
+    setSearchTerm("");
+    setLocationSearch("");
+    setAppliedSearch({
+      keyword: "",
+      location: "",
+    });
+    setSortBy("latest");
+    setCurrentPage(1);
+  };
+
+  // Loading UI
+  if (loading) {
+    return <LoadingSpinner message="Loading available jobs..." />;
+  }
+
   return (
     <main className="min-h-screen bg-background">
-      {/* Compact Single Line Header */}
+      {/* Header */}
       <section className="border-b border-border bg-surface px-3 py-3 sm:px-5 lg:px-8">
-        <div className="mx-auto flex  flex-wrap items-center gap-3 xl:flex-nowrap">
-          {/* Title */}
+        <div className="mx-auto flex flex-wrap items-center gap-3 xl:flex-nowrap">
           <div className="shrink-0">
             <h1 className="text-base font-bold text-text">Find Jobs</h1>
             <p className="text-[10px] text-text-muted">Explore Opportunities</p>
@@ -255,23 +275,16 @@ export default function JobsPage() {
           <aside className="sticky top-20 self-start rounded-xl border border-border bg-surface p-4">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-sm font-bold text-text">Filters</h2>
+
               <button
-                onClick={() => {
-                  setSelectedTypes([]);
-                  setSelectedWorkModes([]);
-                  setSelectedExperiences([]);
-                  setSearchTerm("");
-                  setLocationSearch("");
-                  setAppliedSearch({ keyword: "", location: "" });
-                  setSortBy("latest");
-                  setCurrentPage(1);
-                }}
+                onClick={clearFilters}
                 className="text-xs font-semibold text-primary"
               >
                 Clear All
               </button>
             </div>
 
+            {/* Job Type */}
             <div className="border-t border-border pt-4">
               <h3 className="mb-3 text-xs font-bold text-text">Job Type</h3>
 
@@ -287,10 +300,10 @@ export default function JobsPage() {
                       checked={selectedTypes.includes(type)}
                       onChange={(e) => {
                         if (e.target.checked) {
-                          setSelectedTypes([...selectedTypes, type]);
+                          setSelectedTypes((prev) => [...prev, type]);
                         } else {
-                          setSelectedTypes(
-                            selectedTypes.filter((item) => item !== type),
+                          setSelectedTypes((prev) =>
+                            prev.filter((item) => item !== type),
                           );
                         }
                       }}
@@ -301,6 +314,7 @@ export default function JobsPage() {
               )}
             </div>
 
+            {/* Experience */}
             <div className="mt-4 border-t border-border pt-4">
               <h3 className="mb-3 text-xs font-bold text-text">Experience</h3>
 
@@ -316,15 +330,13 @@ export default function JobsPage() {
                       checked={selectedExperiences.includes(experience)}
                       onChange={(e) => {
                         if (e.target.checked) {
-                          setSelectedExperiences([
-                            ...selectedExperiences,
+                          setSelectedExperiences((prev) => [
+                            ...prev,
                             experience,
                           ]);
                         } else {
-                          setSelectedExperiences(
-                            selectedExperiences.filter(
-                              (item) => item !== experience,
-                            ),
+                          setSelectedExperiences((prev) =>
+                            prev.filter((item) => item !== experience),
                           );
                         }
                       }}
@@ -335,6 +347,7 @@ export default function JobsPage() {
               )}
             </div>
 
+            {/* Work Mode */}
             <div className="mt-4 border-t border-border pt-4">
               <h3 className="mb-3 text-xs font-bold text-text">Work Mode</h3>
 
@@ -349,10 +362,10 @@ export default function JobsPage() {
                     checked={selectedWorkModes.includes(mode)}
                     onChange={(e) => {
                       if (e.target.checked) {
-                        setSelectedWorkModes([...selectedWorkModes, mode]);
+                        setSelectedWorkModes((prev) => [...prev, mode]);
                       } else {
-                        setSelectedWorkModes(
-                          selectedWorkModes.filter((item) => item !== mode),
+                        setSelectedWorkModes((prev) =>
+                          prev.filter((item) => item !== mode),
                         );
                       }
                     }}
@@ -365,7 +378,6 @@ export default function JobsPage() {
 
           {/* Job Listings */}
           <div className="min-w-0">
-            {/* Job Cards */}
             <div className="space-y-3">
               {currentJobs.length > 0 ? (
                 currentJobs.map((job) => (
@@ -374,6 +386,7 @@ export default function JobsPage() {
                     className="rounded-xl border border-border bg-surface p-4 transition hover:border-primary/40 hover:shadow-sm"
                   >
                     <div className="flex items-start gap-3">
+                      {/* Company Logo */}
                       <div
                         className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-lg font-bold ${job.color}`}
                       >
@@ -397,6 +410,7 @@ export default function JobsPage() {
                           </span>
                         </div>
 
+                        {/* Job Tags */}
                         <div className="mt-3 flex flex-wrap gap-2">
                           {[job.type, job.workMode, job.experience].map(
                             (item) => (
@@ -410,6 +424,7 @@ export default function JobsPage() {
                           )}
                         </div>
 
+                        {/* Salary and Details */}
                         <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
                           <span className="text-xs font-bold text-primary">
                             {job.salary}
@@ -440,16 +455,7 @@ export default function JobsPage() {
                   </p>
 
                   <button
-                    onClick={() => {
-                      setSelectedTypes([]);
-                      setSelectedExperiences([]);
-                      setSelectedWorkModes([]);
-                      setSearchTerm("");
-                      setLocationSearch("");
-                      setAppliedSearch({ keyword: "", location: "" });
-                      setSortBy("latest");
-                      setCurrentPage(1);
-                    }}
+                    onClick={clearFilters}
                     className="mt-4 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-white hover:bg-primary-hover"
                   >
                     Clear All Filters
@@ -457,6 +463,8 @@ export default function JobsPage() {
                 </div>
               )}
             </div>
+
+            {/* Pagination */}
             {totalPages > 1 && (
               <div className="mt-5 flex items-center justify-between border-t border-border pt-4">
                 <p className="text-xs text-text-muted">

@@ -104,8 +104,11 @@ export async function POST(request) {
       email,
       phone,
       description,
-      logo: logo || "",
     };
+
+    if (logo !== undefined) {
+      companyData.logo = logo;
+    }
 
     const company = await Company.findOneAndUpdate(
       { recruiter: user.id },
