@@ -242,7 +242,7 @@ async function JobDetailsContent({ params }) {
               <ApplyJobButton jobId={job.id} />
 
               <div className="mt-2">
-                <SaveJobButton />
+                  <SaveJobButton jobId={job.id} />
               </div>
 
               <p className="mt-3 text-center text-[11px] text-text-muted">
