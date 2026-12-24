@@ -1,18 +1,16 @@
-import connectDB from "@/lib/db";
-import Job from "@/models/Job";
-import Application from "@/models/Application";
-import mongoose from "mongoose";
-
 import Breadcrumb from "@/components/common/Breadcrumb";
 import FeatureList from "@/components/common/FeatureList";
 import JobInfoCard from "@/components/common/JobInfoCard";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import SaveJobButton from "@/components/common/SaveJobButton";
+import SkillTags from "@/components/common/SkillTags";
+import ApplyJobButton from "@/components/common/ApplyJobButton";
+
+import axiosInstance from "@/lib/axios";
 
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import SkillTags from "@/components/common/SkillTags";
 
 // Format Salary
 function formatSalary(min, max) {
@@ -49,35 +47,28 @@ export default function JobDetailsPage({ params }) {
 async function JobDetailsContent({ params }) {
   const { id } = await params;
 
-  // Validate Job ID
-  if (!mongoose.Types.ObjectId.isValid(id)) {
-    notFound();
+  let jobData;
+
+  try {
+    // Fetch Job Details Using API
+    const response = await axiosInstance.get(
+      `${process.env.NEXT_PUBLIC_APP_URL}/api/jobs/${id}`,
+    );
+
+    jobData = response.data.job;
+  } catch (error) {
+    if (error.response?.status === 404 || error.response?.status === 400) {
+      notFound();
+    }
+
+    console.error("Fetch Job Details Error:", error);
+
+    throw error;
   }
-
-  // Connect Database
-  await connectDB();
-
-  // Fetch Approved Job
-  const jobData = await Job.findOne({
-    _id: id,
-    status: "approved",
-    isActive: true,
-  })
-    .populate("company", "companyName logo")
-    .lean();
-
-  if (!jobData) {
-    notFound();
-  }
-
-  // Count Applications
-  const applicantsCount = await Application.countDocuments({
-    job: jobData._id,
-  });
 
   // Prepare Job Data
   const job = {
-    id: jobData._id.toString(),
+    id: jobData._id,
     company: jobData.company?.companyName || "Company",
     logo: jobData.company?.companyName?.charAt(0).toUpperCase() || "C",
     role: jobData.title,
@@ -87,7 +78,7 @@ async function JobDetailsContent({ params }) {
     experience: jobData.experience,
     salary: formatSalary(jobData.salaryMin, jobData.salaryMax),
     posted: getPostedDate(jobData.createdAt),
-    applicants: applicantsCount,
+    applicants: jobData.applicantsCount,
     description: jobData.description,
     skills: jobData.skills || [],
     responsibilities: jobData.responsibilities || [],
@@ -96,7 +87,7 @@ async function JobDetailsContent({ params }) {
 
   return (
     <main className="min-h-screen bg-background px-3 py-5 sm:px-5 lg:px-8">
-      <div className="mx-auto max-w-7xl">
+      <div className="mx-auto">
         {/* Breadcrumb */}
         <Breadcrumb
           items={[
@@ -112,6 +103,7 @@ async function JobDetailsContent({ params }) {
             <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-border bg-primary-light text-3xl font-bold text-primary">
               {job.logo}
             </div>
+            
 
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
@@ -124,23 +116,20 @@ async function JobDetailsContent({ params }) {
                 </span>
               </div>
 
-              <p className="mt-1 text-sm font-medium text-text-muted">
+              {/* <p className="mt-1 text-sm font-medium text-text-muted">
                 {job.company}
-              </p>
+              </p> */}
 
               <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-xs text-text-muted">
+
+                <span>🏢 {job.company}</span>
                 <span>📍 {job.location}</span>
                 <span>🕒 {job.posted}</span>
                 <span>👥 {job.applicants} applicants</span>
               </div>
             </div>
 
-            <Link
-              href="/jobs"
-              className="rounded-lg border border-border px-3 py-2 text-xs font-semibold text-text transition hover:bg-background"
-            >
-              ← All Jobs
-            </Link>
+     
           </div>
         </section>
 
@@ -154,9 +143,7 @@ async function JobDetailsContent({ params }) {
 
               <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <JobInfoCard icon="💰" label="Salary" value={job.salary} />
-
                 <JobInfoCard icon="💼" label="Job Type" value={job.type} />
-
                 <JobInfoCard icon="📍" label="Work Mode" value={job.workMode} />
 
                 <JobInfoCard
@@ -252,12 +239,7 @@ async function JobDetailsContent({ params }) {
                 </div>
               </div>
 
-              <button
-                type="button"
-                className="mt-5 w-full rounded-lg bg-primary px-4 py-3 text-sm font-bold text-white transition hover:bg-primary-hover"
-              >
-                Apply for this Job →
-              </button>
+              <ApplyJobButton jobId={job.id} />
 
               <div className="mt-2">
                 <SaveJobButton />

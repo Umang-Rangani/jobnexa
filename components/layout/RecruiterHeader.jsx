@@ -1,7 +1,9 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import axiosInstance from "@/lib/axios";
 
 const menuItems = [
   {
@@ -46,54 +48,78 @@ const menuItems = [
   },
 ];
 
-export default function RecruiterHeader({ userName }) {
+export default function RecruiterHeader() {
   const pathname = usePathname();
 
-  const activeItem =
-    menuItems.find((item) => item.href === pathname) ||
-    (pathname.startsWith("/recruiter/jobs/edit/")
-      ? menuItems.find((item) => item.name === "Post a Job")
-      : /^\/recruiter\/jobs\/[^/]+$/.test(pathname)
+  const [userName, setUserName] = useState("");
+
+  // Fetch Logged-in Recruiter
+  useEffect(() => {
+    const fetchUser = async () => {
+      try {
+        const response = await axiosInstance.get("/auth/me");
+
+        setUserName(response.data.user?.name || "Recruiter");
+      } catch (error) {
+        console.error("Failed to fetch recruiter details:", error);
+        setUserName("Recruiter");
+      }
+    };
+
+    fetchUser();
+  }, []);
+
+  const isEditJobPage = /^\/recruiter\/jobs\/[^/]+\/edit$/.test(pathname);
+
+  const activeItem = isEditJobPage
+    ? {
+        name: "Edit Job",
+        subtitle: "Update your job information and requirements.",
+      }
+    : menuItems.find((item) => item.href === pathname) ||
+      (/^\/recruiter\/jobs\/[^/]+$/.test(pathname)
         ? menuItems.find((item) => item.name === "Manage Jobs")
         : menuItems[0]);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border bg-surface shadow-sm">
+    <>
       {/* Header Information */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
-        <div>
-          <p className="text-[10px] font-bold tracking-wider text-primary">
-            RECRUITER PANEL
-          </p>
+      <header className="relative z-40 border-b border-border bg-surface shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+          <div>
+            <p className="text-[10px] font-bold tracking-wider text-primary">
+              RECRUITER PANEL
+            </p>
 
-          <h1 className="mt-1 text-lg font-bold text-primary sm:text-xl">
-            {activeItem.name === "Overview"
-              ? `Welcome, ${userName}!`
-              : activeItem.name}
-          </h1>
+            <h1 className="mt-1 text-lg font-bold text-primary sm:text-xl">
+              {activeItem.name === "Overview"
+                ? `Welcome, ${userName || "Recruiter"}!`
+                : activeItem.name}
+            </h1>
 
-          <p className="mt-1 text-[11px] text-text-muted">
-            {activeItem.subtitle}
-          </p>
+            <p className="mt-1 text-[11px] text-text-muted">
+              {activeItem.subtitle}
+            </p>
+          </div>
+
+          <Link
+            href="/recruiter/jobs/create"
+            className="rounded-lg bg-primary px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-primary-hover"
+          >
+            + Post New Job
+          </Link>
         </div>
+      </header>
 
-        <Link
-          href="/recruiter/jobs/create"
-          className="rounded-lg bg-primary px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-primary-hover"
-        >
-          + Post New Job
-        </Link>
-      </div>
-
-      {/* Navigation */}
-      <div className="border-t border-border px-3 sm:px-6 lg:px-8">
+      {/* Sticky Navigation */}
+      <div className="sticky top-16 z-[90] border-b border-border bg-surface px-3 shadow-sm sm:px-6 lg:px-8">
         <nav className="flex gap-1 overflow-x-auto">
           {menuItems.map((item) => {
             const isActive =
               pathname === item.href ||
               (item.name === "Post a Job" &&
                 (pathname === "/recruiter/jobs/create" ||
-                  pathname.startsWith("/recruiter/jobs/edit/"))) ||
+                  /^\/recruiter\/jobs\/[^/]+\/edit$/.test(pathname))) ||
               (item.name === "Manage Jobs" &&
                 /^\/recruiter\/jobs\/[^/]+$/.test(pathname) &&
                 pathname !== "/recruiter/jobs/create");
@@ -114,6 +140,6 @@ export default function RecruiterHeader({ userName }) {
           })}
         </nav>
       </div>
-    </header>
+    </>
   );
 }

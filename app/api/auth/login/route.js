@@ -11,7 +11,7 @@ export async function POST(request) {
 
     const body = await request.json();
 
-    const { email, password } = body;
+    const { email, password, userType } = body;
 
     // 1. Validate fields
     if (!email || !password) {
@@ -45,6 +45,20 @@ export async function POST(request) {
         {
           success: false,
           message: "Your account is inactive",
+        },
+        { status: 403 },
+      );
+    }
+
+    // 4. Check selected role
+    if (
+      ["candidate", "recruiter"].includes(user.role) &&
+      user.role !== userType
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: `This account is registered as ${user.role}. Please select ${user.role} to login.`,
         },
         { status: 403 },
       );

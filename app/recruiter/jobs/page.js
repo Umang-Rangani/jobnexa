@@ -7,6 +7,7 @@ import axiosInstance from "@/lib/axios";
 import { toast } from "sonner";
 import { Eye, Pencil, Trash2 } from "lucide-react";
 import DeleteConfirmModal from "@/components/common/DeleteConfirmModal";
+import LoadingSpinner from "@/components/common/LoadingSpinner";
 
 export default function ManageJobsPage() {
   const [jobs, setJobs] = useState([]);
@@ -135,9 +136,7 @@ export default function ManageJobsPage() {
             </div>
 
             {loading ? (
-              <div className="py-12 text-center text-sm text-text-muted">
-                Loading jobs...
-              </div>
+              <LoadingSpinner message="Loading Jobs..." />
             ) : jobs.length === 0 ? (
               <div className="px-4 py-12 text-center">
                 <h3 className="text-sm font-bold text-text">
@@ -212,7 +211,7 @@ export default function ManageJobsPage() {
 
                             {/* Edit */}
                             <Link
-                              href={`/recruiter/jobs/edit/${job._id}`}
+                              href={`/recruiter/jobs/${job._id}/edit`}
                               title="Edit Job"
                               aria-label="Edit Job"
                               className="rounded-lg border border-border p-2 text-green-600 transition hover:bg-green-50"

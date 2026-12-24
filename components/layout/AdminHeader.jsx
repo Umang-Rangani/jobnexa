@@ -30,7 +30,7 @@ const menuItems = [
     subtitle: "Monitor applications across the platform.",
   },
   {
-    name: "Settings", 
+    name: "Settings",
     href: "/admin/settings",
     subtitle: "Manage platform settings and preferences.",
   },
@@ -43,35 +43,37 @@ export default function AdminHeader({ userName }) {
     menuItems.find((item) => item.href === pathname) || menuItems[0];
 
   return (
-    <header className="relative z-40 border-b border-border bg-surface shadow-sm">
+    <>
       {/* Header Information */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
-        <div>
-          <p className="text-[10px] font-bold tracking-wider text-primary">
-            ADMIN PANEL
-          </p>
+      <header className="relative z-40 border-b border-border bg-surface shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+          <div>
+            <p className="text-[10px] font-bold tracking-wider text-primary">
+              ADMIN PANEL
+            </p>
 
-          <h1 className="mt-1 text-lg font-bold text-primary sm:text-xl">
-            {activeItem.name === "Overview"
-              ? `Welcome, ${userName}!`
-              : activeItem.name}
-          </h1>
+            <h1 className="mt-1 text-lg font-bold text-primary sm:text-xl">
+              {activeItem.name === "Overview"
+                ? `Welcome, ${userName}!`
+                : activeItem.name}
+            </h1>
 
-          <p className="mt-1 text-[11px] text-text-muted">
-            {activeItem.subtitle}
-          </p>
+            <p className="mt-1 text-[11px] text-text-muted">
+              {activeItem.subtitle}
+            </p>
+          </div>
+
+          <Link
+            href="/admin/jobs"
+            className="rounded-lg bg-primary px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-primary-hover"
+          >
+            Review Pending Jobs
+          </Link>
         </div>
+      </header>
 
-        <Link
-          href="/admin/jobs"
-          className="rounded-lg bg-primary px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-primary-hover"
-        >
-          Review Pending Jobs
-        </Link>
-      </div>
-
-      {/* Navigation */}
-      <div className="border-t border-border px-3 sm:px-6 lg:px-8">
+      {/* Sticky Navigation */}
+      <div className="sticky top-16 z-[90] border-b border-border bg-surface px-3 shadow-sm sm:px-6 lg:px-8">
         <nav className="flex gap-1 overflow-x-auto">
           {menuItems.map((item) => {
             const isActive = pathname === item.href;
@@ -92,6 +94,6 @@ export default function AdminHeader({ userName }) {
           })}
         </nav>
       </div>
-    </header>
+    </>
   );
 }

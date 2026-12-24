@@ -15,11 +15,6 @@ const menuItems = [
     subtitle: "Manage your professional information and resume.",
   },
   {
-    name: "Find Jobs",
-    href: "/jobs",
-    subtitle: "Explore new career opportunities and find your dream job.",
-  },
-  {
     name: "Applications",
     href: "/candidate/applications",
     subtitle: "Track and manage your submitted job applications.",
@@ -45,46 +40,36 @@ export default function CandidateHeader({ userName }) {
   const pathname = usePathname();
 
   const activeItem =
-    menuItems.find((item) => item.href === pathname) ||
-    (pathname.startsWith("/jobs/")
-      ? menuItems.find((item) => item.name === "Find Jobs")
-      : menuItems[0]);
+    menuItems.find((item) => item.href === pathname) || menuItems[0];
 
   return (
-    <header className="relative z-40 border-b border-border bg-surface shadow-sm">
+    <>
       {/* Header Information */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
-        <div>
-          <p className="text-[10px] font-bold tracking-wider text-primary">
-            CANDIDATE PANEL
-          </p>
+      <header className="relative z-40 border-b border-border bg-surface shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+          <div>
+            <p className="text-[10px] font-bold tracking-wider text-primary">
+              CANDIDATE PANEL
+            </p>
 
-          <h1 className="mt-1 text-lg font-bold text-primary sm:text-xl">
-            {activeItem.name === "Overview"
-              ? `Welcome, ${userName}!`
-              : activeItem.name}
-          </h1>
+            <h1 className="mt-1 text-lg font-bold text-primary sm:text-xl">
+              {activeItem.name === "Overview"
+                ? `Welcome, ${userName}!`
+                : activeItem.name}
+            </h1>
 
-          <p className="mt-1 text-[11px] text-text-muted">
-            {activeItem.subtitle}
-          </p>
+            <p className="mt-1 text-[11px] text-text-muted">
+              {activeItem.subtitle}
+            </p>
+          </div>
         </div>
+      </header>
 
-        <Link
-          href="/jobs"
-          className="rounded-lg bg-primary px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-primary-hover"
-        >
-          Explore Jobs
-        </Link>
-      </div>
-
-      {/* Navigation */}
-      <div className="border-t border-border px-3 sm:px-6 lg:px-8">
+      {/* Sticky Navigation */}
+      <div className="sticky top-16 z-[90] border-b border-border bg-surface px-3 shadow-sm sm:px-6 lg:px-8">
         <nav className="flex gap-1 overflow-x-auto">
           {menuItems.map((item) => {
-            const isActive =
-              pathname === item.href ||
-              (item.name === "Find Jobs" && pathname.startsWith("/jobs/"));
+            const isActive = pathname === item.href;
 
             return (
               <Link
@@ -102,6 +87,6 @@ export default function CandidateHeader({ userName }) {
           })}
         </nav>
       </div>
-    </header>
+    </>
   );
 }

@@ -1,382 +1,405 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { requireRole } from "@/lib/auth";
-import connectDB from "@/lib/db";
-import Application from "@/models/Application";
+import { useRouter } from "next/navigation";
+import axiosInstance from "@/lib/axios";
 import CandidateHeader from "@/components/layout/CandidateHeader";
+import LoadingSpinner from "@/components/common/LoadingSpinner";
+import { toast } from "sonner";
 
 import {
-  BriefcaseBusiness,
   FileText,
-  Bookmark,
-  UserRound,
-  ArrowRight,
+  CheckCircle,
+  Clock,
+  XCircle,
   Search,
   UserRoundPen,
-  Clock,
-  CheckCircle,
-  XCircle,
+  Bookmark,
+  ArrowRight,
+  UserRound,
 } from "lucide-react";
 
-export default async function CandidateDashboard() {
-  // Authentication and Role Protection
-  const result = await requireRole(["candidate"]);
+export default function CandidateDashboard() {
+  const router = useRouter();
 
-  if (!result.authorized && result.status === 401) {
-    redirect("/login");
-  }
+  const [dashboardData, setDashboardData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  if (!result.authorized && result.status === 403) {
-    redirect("/");
-  }
+  // Fetch Candidate Dashboard Data
+  const fetchDashboardData = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError("");
 
-  const user = result.user;
+      const response = await axiosInstance.get("/candidate/dashboard");
 
-  // Connect Database
-  await connectDB();
+      setDashboardData(response.data);
+    } catch (error) {
+      console.error("Candidate Dashboard Error:", error);
 
-  // Application Statistics
-  const totalApplications = await Application.countDocuments({
-    candidate: user.id,
-  });
+      if (error.response?.status === 401) {
+        router.replace("/login");
+        return;
+      }
 
-  const shortlisted = await Application.countDocuments({
-    candidate: user.id,
-    status: "shortlisted",
-  });
+      if (error.response?.status === 403) {
+        router.replace("/");
+        return;
+      }
 
-  const pending = await Application.countDocuments({
-    candidate: user.id,
-    status: "pending",
-  });
+      const message =
+        error.response?.data?.message || "Failed to load dashboard data.";
 
-  const rejected = await Application.countDocuments({
-    candidate: user.id,
-    status: "rejected",
-  });
+      setError(message);
+      toast.error(message);
+    } finally {
+      setLoading(false);
+    }
+  }, [router]);
 
-  // Recent 5 Applications
-  const recentApplications = await Application.find({
-    candidate: user.id,
-  })
-    .populate({
-      path: "job",
-      select: "title location employmentType company",
-      populate: {
-        path: "company",
-        select: "companyName logo",
-      },
-    })
-    .sort({ createdAt: -1 })
-    .limit(5)
-    .lean();
+  useEffect(() => {
+    fetchDashboardData();
+  }, [fetchDashboardData]);
+
+  const user = dashboardData?.user;
+  const dashboardStats = dashboardData?.stats || {};
+  const recentApplications = dashboardData?.recentApplications || [];
 
   // Statistics
   const stats = [
     {
       title: "Total Applications",
-      value: totalApplications,
+      value: dashboardStats.totalApplications ?? 0,
       icon: FileText,
+      description: "All submitted applications",
       color: "bg-blue-100 text-blue-600",
     },
     {
       title: "Shortlisted",
-      value: shortlisted,
+      value: dashboardStats.shortlisted ?? 0,
       icon: CheckCircle,
+      description: "Applications shortlisted",
       color: "bg-green-100 text-green-600",
     },
     {
       title: "Pending",
-      value: pending,
+      value: dashboardStats.pending ?? 0,
       icon: Clock,
+      description: "Awaiting review",
       color: "bg-yellow-100 text-yellow-600",
     },
     {
       title: "Rejected",
-      value: rejected,
+      value: dashboardStats.rejected ?? 0,
       icon: XCircle,
+      description: "Unsuccessful applications",
       color: "bg-red-100 text-red-600",
     },
   ];
 
+  // Quick Actions
   const quickActions = [
     {
       title: "Find Jobs",
-      description: "Explore new career opportunities.",
-      href: "/jobs",
+      description: "Explore new career opportunities",
       icon: Search,
+      href: "/jobs",
     },
     {
       title: "My Profile",
-      description: "Manage your professional information.",
-      href: "/candidate/profile",
+      description: "Manage your professional information",
       icon: UserRoundPen,
+      href: "/candidate/profile",
     },
     {
       title: "My Applications",
-      description: "Track your submitted applications.",
-      href: "/candidate/applications",
+      description: "Track your submitted applications",
       icon: FileText,
+      href: "/candidate/applications",
     },
     {
       title: "Saved Jobs",
-      description: "View your bookmarked jobs.",
-      href: "/candidate/saved-jobs",
+      description: "View your bookmarked jobs",
       icon: Bookmark,
+      href: "/candidate/saved-jobs",
     },
   ];
 
   return (
-    <div className="min-h-screen bg-background">
-      <CandidateHeader userName={user.name} />
+    <>
+      <CandidateHeader userName={user?.name || "Candidate"} />
 
-      <main className="mx-auto space-y-6 px-4 py-6 sm:px-6">
-        {/* Welcome Section */}
-        <section className="overflow-hidden rounded-xl bg-primary p-6 text-white sm:p-8">
-          <div className="flex flex-wrap items-center justify-between gap-5">
-            <div>
-              <p className="text-sm font-medium text-white/80">
-                Candidate Dashboard
-              </p>
-
-              <h1 className="mt-2 text-2xl font-bold sm:text-3xl">
-                Welcome back, {user.name}!
-              </h1>
-
-              <p className="mt-2 max-w-xl text-sm text-white/80">
-                Find your next opportunity and keep track of your career journey
-                with JobNexa.
-              </p>
-
-              <Link
-                href="/jobs"
-                className="mt-5 inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-primary transition hover:bg-white/90"
-              >
-                Explore Jobs
-                <ArrowRight size={16} />
-              </Link>
-            </div>
-
-            <div className="hidden rounded-2xl bg-white/15 p-5 sm:block">
-              <BriefcaseBusiness size={65} strokeWidth={1.3} />
-            </div>
-          </div>
-        </section>
-
-        {/* Statistics */}
-        <section>
-          <div className="mb-4">
-            <h2 className="text-lg font-bold text-text">
-              Application Overview
-            </h2>
-            <p className="mt-1 text-sm text-text-muted">
-              Keep track of your job application progress.
-            </p>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {stats.map((item) => {
-              const Icon = item.icon;
-
-              return (
-                <div
-                  key={item.title}
-                  className="rounded-xl border border-border bg-surface p-5 transition hover:shadow-md"
-                >
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm text-text-muted">{item.title}</p>
-
-                      <h3 className="mt-2 text-2xl font-bold text-text">
-                        {item.value}
-                      </h3>
-                    </div>
-
-                    <div className={`rounded-xl p-3 ${item.color}`}>
-                      <Icon size={23} />
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Quick Actions */}
-        <section>
-          <div className="mb-4">
-            <h2 className="text-lg font-bold text-text">Quick Actions</h2>
-            <p className="mt-1 text-sm text-text-muted">
-              Quickly access your candidate account.
-            </p>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {quickActions.map((item) => {
-              const Icon = item.icon;
-
-              return (
-                <Link
-                  key={item.title}
-                  href={item.href}
-                  className="group rounded-xl border border-border bg-surface p-5 transition hover:-translate-y-1 hover:border-primary/40 hover:shadow-md"
-                >
-                  <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-lg bg-primary-light text-primary">
-                    <Icon size={22} />
-                  </div>
-
-                  <h3 className="font-semibold text-text">{item.title}</h3>
-
-                  <p className="mt-2 text-xs leading-5 text-text-muted">
-                    {item.description}
-                  </p>
-
-                  <span className="mt-4 inline-flex items-center gap-2 text-xs font-semibold text-primary">
-                    Open
-                    <ArrowRight
-                      size={14}
-                      className="transition group-hover:translate-x-1"
-                    />
-                  </span>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Recent Applications */}
-        <section className="overflow-hidden rounded-xl border border-border bg-surface">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-5">
-            <div>
-              <h2 className="font-bold text-text">Recent Applications</h2>
-              <p className="mt-1 text-xs text-text-muted">
-                Your recently submitted job applications.
-              </p>
-            </div>
-
-            <Link
-              href="/candidate/applications"
-              className="text-sm font-semibold text-primary hover:underline"
-            >
-              View All
-            </Link>
-          </div>
-
-          {recentApplications.length === 0 ? (
-            <div className="px-5 py-12 text-center">
-              <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-primary-light text-primary">
-                <FileText size={27} />
-              </div>
-
-              <h3 className="font-semibold text-text">No Applications Yet</h3>
-
-              <p className="mx-auto mt-2 max-w-sm text-sm text-text-muted">
-                You haven't applied for any jobs yet. Explore available jobs and
-                start your career journey.
-              </p>
-
-              <Link
-                href="/jobs"
-                className="mt-5 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-hover"
-              >
-                Browse Jobs
-                <ArrowRight size={16} />
-              </Link>
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-background text-xs text-text-muted">
-                  <tr>
-                    <th className="px-5 py-3 font-semibold">Job Details</th>
-                    <th className="px-5 py-3 font-semibold">Job Type</th>
-                    <th className="px-5 py-3 font-semibold">Applied Date</th>
-                    <th className="px-5 py-3 font-semibold">Status</th>
-                  </tr>
-                </thead>
-
-                <tbody className="divide-y divide-border">
-                  {recentApplications.map((application) => (
-                    <tr key={application._id.toString()}>
-                      <td className="px-5 py-4">
-                        <p className="font-semibold text-text">
-                          {application.job?.title || "Job Unavailable"}
-                        </p>
-                        <p className="mt-1 text-xs text-text-muted">
-                          {application.job?.company?.companyName ||
-                            "Company Unavailable"}
-                        </p>
-                        <p className="mt-1 text-xs text-text-muted">
-                          {application.job?.location || ""}
-                        </p>
-                      </td>
-
-                      <td className="px-5 py-4 text-text-muted">
-                        {application.job?.employmentType || "-"}
-                      </td>
-
-                      <td className="px-5 py-4 text-text-muted">
-                        {new Date(application.createdAt).toLocaleDateString(
-                          "en-IN",
-                          {
-                            day: "2-digit",
-                            month: "short",
-                            year: "numeric",
-                          },
-                        )}
-                      </td>
-
-                      <td className="px-5 py-4">
-                        <span
-                          className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold capitalize ${
-                            application.status === "shortlisted"
-                              ? "bg-green-100 text-green-700"
-                              : application.status === "rejected"
-                                ? "bg-red-100 text-red-700"
-                                : application.status === "reviewed"
-                                  ? "bg-blue-100 text-blue-700"
-                                  : "bg-yellow-100 text-yellow-700"
-                          }`}
-                        >
-                          {application.status}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+      <main className="min-h-screen bg-background">
+        <section className="w-full px-3 py-5 sm:px-6 lg:px-8">
+          {/* Loading */}
+          {loading && (
+            <LoadingSpinner message="Loading Candidate Dashboard..." />
           )}
-        </section>
 
-        {/* Getting Started */}
-        <section className="rounded-xl border border-border bg-surface p-5">
-          <div className="flex items-start gap-3">
-            <div className="rounded-lg bg-primary-light p-3 text-primary">
-              <UserRound size={23} />
-            </div>
+          {/* Error State */}
+          {!loading && error && !dashboardData && (
+            <div className="rounded-lg border border-border bg-surface px-4 py-12 text-center">
+              <div className="text-3xl">⚠️</div>
 
-            <div className="flex-1">
-              <h2 className="font-semibold text-text">
-                Complete Your Candidate Profile
+              <h2 className="mt-3 text-sm font-bold text-text">
+                Unable to Load Dashboard
               </h2>
 
-              <p className="mt-1 text-sm text-text-muted">
-                Add your professional details and resume to help recruiters
-                understand your experience.
-              </p>
+              <p className="mt-2 text-xs text-text-muted">{error}</p>
 
-              <Link
-                href="/candidate/profile"
-                className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline"
+              <button
+                onClick={fetchDashboardData}
+                className="mt-4 rounded-lg bg-primary px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-primary-hover"
               >
-                Update Profile
-                <ArrowRight size={15} />
-              </Link>
+                Try Again
+              </button>
             </div>
-          </div>
+          )}
+
+          {/* Dashboard Content */}
+          {!loading && dashboardData && (
+            <>
+              {/* Statistics */}
+              <div className="mb-6">
+                <div className="mb-4 flex items-center justify-between">
+                  <h2 className="text-base font-bold text-text">
+                    Dashboard Overview
+                  </h2>
+
+                  <span className="text-[11px] text-text-muted">
+                    Your application summary
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                  {stats.map((stat) => {
+                    const Icon = stat.icon;
+
+                    return (
+                      <div
+                        key={stat.title}
+                        className="rounded-lg border border-border bg-surface p-4 shadow-sm transition hover:shadow-md"
+                      >
+                        <div className="flex items-center justify-between">
+                          <p className="text-xs font-medium text-text-muted">
+                            {stat.title}
+                          </p>
+
+                          <span
+                            className={`flex h-9 w-9 items-center justify-center rounded-lg ${stat.color}`}
+                          >
+                            <Icon size={19} />
+                          </span>
+                        </div>
+
+                        <h3 className="mt-3 text-2xl font-bold text-text">
+                          {stat.value}
+                        </h3>
+
+                        <p className="mt-1 text-[11px] text-text-muted">
+                          {stat.description}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Main Sections */}
+              <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
+                {/* Recent Applications */}
+                <div className="overflow-hidden rounded-lg border border-border bg-surface xl:col-span-2">
+                  <div className="flex items-center justify-between border-b border-border px-4 py-4">
+                    <div>
+                      <h2 className="text-sm font-bold text-text">
+                        Recent Applications
+                      </h2>
+
+                      <p className="mt-1 text-[11px] text-text-muted">
+                        Track your recently submitted applications
+                      </p>
+                    </div>
+
+                    <Link
+                      href="/candidate/applications"
+                      className="text-xs font-semibold text-primary hover:underline"
+                    >
+                      View All →
+                    </Link>
+                  </div>
+
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left">
+                      <thead className="bg-background">
+                        <tr>
+                          <th className="px-4 py-3 text-[11px] font-semibold text-text-muted">
+                            Job Details
+                          </th>
+
+                          <th className="px-4 py-3 text-[11px] font-semibold text-text-muted">
+                            Applied Date
+                          </th>
+
+                          <th className="px-4 py-3 text-[11px] font-semibold text-text-muted">
+                            Status
+                          </th>
+                        </tr>
+                      </thead>
+
+                      <tbody>
+                        {recentApplications.length > 0 ? (
+                          recentApplications.map((application) => (
+                            <tr
+                              key={application._id}
+                              className="border-t border-border transition hover:bg-background"
+                            >
+                              <td className="px-4 py-3">
+                                <p className="text-xs font-semibold text-text">
+                                  {application.job?.title || "Job Unavailable"}
+                                </p>
+
+                                <p className="mt-1 text-[10px] text-text-muted">
+                                  {application.job?.company?.companyName ||
+                                    "Company Unavailable"}
+                                </p>
+
+                                <p className="mt-1 text-[10px] text-text-muted">
+                                  {application.job?.location || ""}
+                                </p>
+                              </td>
+
+                              <td className="px-4 py-3 text-xs text-text-muted">
+                                {new Date(
+                                  application.createdAt,
+                                ).toLocaleDateString("en-IN", {
+                                  day: "2-digit",
+                                  month: "short",
+                                  year: "numeric",
+                                })}
+                              </td>
+
+                              <td className="px-4 py-3">
+                                <span
+                                  className={`inline-block rounded-full px-2.5 py-1 text-[10px] font-semibold capitalize ${
+                                    application.status === "shortlisted"
+                                      ? "bg-green-100 text-green-700"
+                                      : application.status === "rejected"
+                                        ? "bg-red-100 text-red-700"
+                                        : application.status === "reviewed"
+                                          ? "bg-blue-100 text-blue-700"
+                                          : "bg-yellow-100 text-yellow-700"
+                                  }`}
+                                >
+                                  {application.status}
+                                </span>
+                              </td>
+                            </tr>
+                          ))
+                        ) : (
+                          <tr>
+                            <td colSpan={3} className="px-4 py-12 text-center">
+                              <div className="text-3xl">📄</div>
+
+                              <p className="mt-3 text-sm font-semibold text-text">
+                                No Applications Yet
+                              </p>
+
+                              <p className="mt-1 text-xs text-text-muted">
+                                Start your career journey by applying for jobs.
+                              </p>
+
+                              <Link
+                                href="/jobs"
+                                className="mt-4 inline-block rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-white transition hover:bg-primary-hover"
+                              >
+                                Explore Jobs
+                              </Link>
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                {/* Quick Actions */}
+                <div className="rounded-lg border border-border bg-surface">
+                  <div className="border-b border-border px-4 py-4">
+                    <h2 className="text-sm font-bold text-text">
+                      Quick Actions
+                    </h2>
+
+                    <p className="mt-1 text-[11px] text-text-muted">
+                      Frequently used options
+                    </p>
+                  </div>
+
+                  <div className="space-y-2 p-3">
+                    {quickActions.map((action) => {
+                      const Icon = action.icon;
+
+                      return (
+                        <Link
+                          key={action.title}
+                          href={action.href}
+                          className="flex items-center gap-3 rounded-lg border border-border p-3 transition hover:border-primary hover:bg-primary-light"
+                        >
+                          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary-light text-primary">
+                            <Icon size={19} />
+                          </span>
+
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-xs font-semibold text-text">
+                              {action.title}
+                            </span>
+
+                            <span className="mt-1 block text-[10px] text-text-muted">
+                              {action.description}
+                            </span>
+                          </span>
+
+                          <span className="text-sm text-text-muted">→</span>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* Getting Started */}
+              <div className="mt-5 rounded-lg border border-border bg-surface p-5">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-light text-primary">
+                    <UserRound size={21} />
+                  </div>
+
+                  <div>
+                    <h2 className="text-sm font-bold text-text">
+                      Complete Your Candidate Profile
+                    </h2>
+
+                    <p className="mt-2 text-xs leading-6 text-text-muted">
+                      Add your professional details and resume to help
+                      recruiters understand your experience and discover your
+                      profile.
+                    </p>
+
+                    <Link
+                      href="/candidate/profile"
+                      className="mt-3 inline-flex items-center gap-2 text-xs font-semibold text-primary hover:underline"
+                    >
+                      Update Profile
+                      <ArrowRight size={14} />
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
         </section>
       </main>
-    </div>
+    </>
   );
 }

@@ -5,9 +5,8 @@ import Link from "next/link";
 import RecruiterHeader from "@/components/layout/RecruiterHeader";
 import axiosInstance from "@/lib/axios";
 import { toast } from "sonner";
-import Breadcrumb from "@/components/common/Breadcrumb";
+import { Eye, Search } from "lucide-react";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
-import { Eye, Search, Users, Clock, CheckCircle, XCircle } from "lucide-react";
 
 export default function RecruiterApplicationsPage() {
   const [applications, setApplications] = useState([]);
@@ -84,61 +83,30 @@ export default function RecruiterApplicationsPage() {
 
   return (
     <>
+      {/* Common Recruiter Header */}
       <RecruiterHeader />
 
       <main className="min-h-screen bg-background">
         <section className="space-y-5 px-3 py-5 sm:px-6 lg:px-8">
-          {/* Breadcrumb */}
-          <Breadcrumb
-            items={[
-              { label: "Recruiter", href: "/recruiter/dashboard" },
-              { label: "Applications" },
-            ]}
-          />
-
           {/* Statistics */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
-              {
-                title: "Total Applications",
-                value: counts.total,
-                icon: Users,
-              },
-              {
-                title: "Pending",
-                value: counts.pending,
-                icon: Clock,
-              },
-              {
-                title: "Shortlisted",
-                value: counts.shortlisted,
-                icon: CheckCircle,
-              },
-              {
-                title: "Rejected",
-                value: counts.rejected,
-                icon: XCircle,
-              },
-            ].map((item) => {
-              const Icon = item.icon;
+              { title: "Total Applications", value: counts.total },
+              { title: "Pending", value: counts.pending },
+              { title: "Shortlisted", value: counts.shortlisted },
+              { title: "Rejected", value: counts.rejected },
+            ].map((item) => (
+              <div
+                key={item.title}
+                className="rounded-xl border border-border bg-surface p-4"
+              >
+                <p className="text-xs text-text-muted">{item.title}</p>
 
-              return (
-                <div
-                  key={item.title}
-                  className="rounded-xl border border-border bg-surface p-4"
-                >
-                  <div className="flex items-center justify-between">
-                    <p className="text-xs text-text-muted">{item.title}</p>
-
-                    <Icon size={18} className="text-primary" />
-                  </div>
-
-                  <h2 className="mt-2 text-2xl font-bold text-text">
-                    {loading ? "—" : item.value}
-                  </h2>
-                </div>
-              );
-            })}
+                <h2 className="mt-2 text-2xl font-bold text-text">
+                  {loading ? "—" : item.value}
+                </h2>
+              </div>
+            ))}
           </div>
 
           {/* Applications Table */}
@@ -147,43 +115,45 @@ export default function RecruiterApplicationsPage() {
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
               <h2 className="text-sm font-bold text-text">All Applications</h2>
 
-              <button
-                onClick={fetchApplications}
-                disabled={loading}
-                className="rounded-lg border border-border px-3 py-2 text-xs font-semibold text-text hover:bg-background disabled:opacity-50"
-              >
-                {loading ? "Loading..." : "↻ Refresh"}
-              </button>
-            </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {/* Search */}
+                <div className="relative">
+                  <Search
+                    size={16}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"
+                  />
 
-            {/* Search and Filter */}
-            <div className="flex flex-col gap-3 border-b border-border p-4 sm:flex-row">
-              <div className="relative flex-1">
-                <Search
-                  size={16}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"
-                />
+                  <input
+                    type="text"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Search candidate or job..."
+                    className="w-full rounded-lg border border-border bg-background py-2 pl-9 pr-3 text-xs text-text outline-none focus:border-primary sm:w-146"
+                  />
+                </div>
 
-                <input
-                  type="text"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search candidate or job..."
-                  className="w-full rounded-lg border border-border bg-background py-2.5 pl-9 pr-3 text-xs text-text outline-none focus:border-primary"
-                />
+                {/* Status Filter */}
+                <select
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                  className="rounded-lg border border-border bg-background px-3 py-2 text-xs text-text outline-none focus:border-primary"
+                >
+                  <option value="all">All Status</option>
+                  <option value="pending">Pending</option>
+                  <option value="reviewed">Reviewed</option>
+                  <option value="shortlisted">Shortlisted</option>
+                  <option value="rejected">Rejected</option>
+                </select>
+
+                {/* Refresh */}
+                <button
+                  onClick={fetchApplications}
+                  disabled={loading}
+                  className="rounded-lg border border-border px-3 py-2 text-xs font-semibold text-text hover:bg-background disabled:opacity-50"
+                >
+                  {loading ? "Loading..." : "↻ Refresh"}
+                </button>
               </div>
-
-              <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="rounded-lg border border-border bg-background px-3 py-2.5 text-xs text-text outline-none focus:border-primary"
-              >
-                <option value="all">All Status</option>
-                <option value="pending">Pending</option>
-                <option value="reviewed">Reviewed</option>
-                <option value="shortlisted">Shortlisted</option>
-                <option value="rejected">Rejected</option>
-              </select>
             </div>
 
             {/* Table Content */}
@@ -248,7 +218,7 @@ export default function RecruiterApplicationsPage() {
                         </td>
 
                         <td className="px-4 py-4">
-                          <div className="flex justify-center">
+                          <div className="flex items-center justify-center gap-2">
                             <Link
                               href={`/recruiter/applications/${app._id}`}
                               title="View Application"

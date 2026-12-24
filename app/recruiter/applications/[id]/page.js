@@ -13,7 +13,10 @@ import {
   FileText,
   Download,
   ExternalLink,
+  RefreshCw,
+  Building2,
 } from "lucide-react";
+
 import RecruiterHeader from "@/components/layout/RecruiterHeader";
 import Breadcrumb from "@/components/common/Breadcrumb";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
@@ -27,10 +30,7 @@ export default function ApplicationDetailsPage() {
   const [application, setApplication] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    if (id) fetchApplicationDetails();
-  }, [id]);
-
+  // Fetch Application Details
   const fetchApplicationDetails = async () => {
     try {
       setLoading(true);
@@ -47,6 +47,11 @@ export default function ApplicationDetailsPage() {
     }
   };
 
+  useEffect(() => {
+    if (id) fetchApplicationDetails();
+  }, [id]);
+
+  // Format Date
   const formatDate = (date) => {
     if (!date) return "N/A";
 
@@ -57,257 +62,285 @@ export default function ApplicationDetailsPage() {
     });
   };
 
-  const statusStyles = {
-    pending: "bg-yellow-100 text-yellow-700",
-    reviewed: "bg-blue-100 text-blue-700",
-    shortlisted: "bg-green-100 text-green-700",
-    rejected: "bg-red-100 text-red-700",
+  // Status Style
+  const getStatusClass = (status) => {
+    const styles = {
+      pending: "bg-amber-50 text-amber-700",
+      reviewed: "bg-blue-50 text-blue-700",
+      shortlisted: "bg-green-50 text-green-700",
+      rejected: "bg-red-50 text-red-700",
+    };
+
+    return styles[status] || "bg-slate-100 text-slate-700";
   };
 
-  if (loading) {
-    return <LoadingSpinner message="Loading application details..." />;
-  }
-
-  if (!application) {
-    return (
-      <div className="min-h-screen bg-background">
-        <RecruiterHeader />
-
-        <div className="mx-auto max-w-7xl px-4 py-10">
-          <div className="rounded-xl border border-border bg-surface p-8 text-center">
-            <FileText size={40} className="mx-auto mb-3 text-text-muted" />
-            <h2 className="text-lg font-semibold text-text">
-              Application Not Found
-            </h2>
-            <p className="mt-2 text-sm text-text-muted">
-              Unable to find this application.
-            </p>
-
-            <Link
-              href="/recruiter/applications"
-              className="mt-5 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-hover"
-            >
-              <ArrowLeft size={16} />
-              Back to Applications
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  const candidate = application.candidate;
-  const job = application.job;
+  const candidate = application?.candidate;
+  const job = application?.job;
   const company = job?.company;
 
   return (
-    <div className="min-h-screen bg-background">
+    <>
+      {/* Common Recruiter Header */}
       <RecruiterHeader />
 
-      <main className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6">
-        <Breadcrumb
-          items={[
-            { label: "Dashboard", href: "/recruiter/dashboard" },
-            { label: "Applications", href: "/recruiter/applications" },
-            { label: "Application Details" },
-          ]}
-        />
+      <main className="min-h-screen bg-background">
+        <section className="w-full px-3 py-5 sm:px-6 lg:px-8">
+          {/* Page Heading */}
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
+            <h1 className="text-lg font-bold text-text">Application Details</h1>
 
-        {/* Page Header */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-xl font-bold text-text">Application Details</h1>
-            <p className="mt-1 text-sm text-text-muted">
-              View candidate information and submitted application.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => router.push("/recruiter/applications")}
-            className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-4 py-2 text-sm font-medium text-text hover:bg-background"
-          >
-            <ArrowLeft size={16} />
-            Back
-          </button>
-        </div>
-
-        {/* Candidate Information */}
-        <section className="rounded-xl border border-border bg-surface p-5">
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-base font-semibold text-text">
-              Candidate Information
-            </h2>
-
-            <span
-              className={`rounded-full px-3 py-1 text-xs font-semibold capitalize ${
-                statusStyles[application.status] || "bg-gray-100 text-gray-700"
-              }`}
-            >
-              {application.status}
-            </span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-4">
-            {candidate?.profileImage ? (
-              <img
-                src={candidate.profileImage}
-                alt={candidate.name || "Candidate"}
-                className="h-16 w-16 rounded-full border border-border object-cover"
-              />
-            ) : (
-              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary-light text-primary">
-                <User size={30} />
-              </div>
-            )}
-
-            <div>
-              <h3 className="text-lg font-bold text-text">
-                {candidate?.name || "Candidate information unavailable"}
-              </h3>
-
-              <p className="mt-1 flex items-center gap-2 text-sm text-text-muted">
-                <Mail size={15} />
-                {candidate?.email || "N/A"}
-              </p>
+            <div className="flex items-center gap-2">
+              {/* Refresh */}
+              <button
+                type="button"
+                onClick={fetchApplicationDetails}
+                disabled={loading}
+                className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-xs font-semibold text-text transition hover:bg-background disabled:opacity-50"
+              >
+                <RefreshCw
+                  size={14}
+                  className={loading ? "animate-spin" : ""}
+                />
+                {loading ? "Loading..." : "Refresh"}
+              </button>
             </div>
           </div>
 
-          <div className="mt-5 grid gap-4 border-t border-border pt-4 sm:grid-cols-2">
-            <div>
-              <p className="text-xs text-text-muted">Application ID</p>
-              <p className="mt-1 break-all text-sm font-medium text-text">
-                {application._id}
-              </p>
+          {/* Breadcrumb */}
+          <Breadcrumb
+            items={[
+              { label: "Recruiter", href: "/recruiter/dashboard" },
+              { label: "Applications", href: "/recruiter/applications" },
+              { label: "Application Details" },
+            ]}
+          />
+
+          {/* Main Application Details Card */}
+          {loading ? (
+            <div className="mt-4 overflow-hidden rounded-xl border border-border bg-surface">
+              <LoadingSpinner message="Loading Application Details..." />
             </div>
+          ) : !application ? (
+            <div className="mt-4 rounded-xl border border-border bg-surface p-8 text-center">
+              <FileText size={36} className="mx-auto mb-3 text-text-muted" />
 
-            <div>
-              <p className="text-xs text-text-muted">Applied Date</p>
-              <p className="mt-1 flex items-center gap-2 text-sm font-medium text-text">
-                <CalendarDays size={15} />
-                {formatDate(application.createdAt)}
+              <h2 className="text-sm font-bold text-text">
+                Application Not Found
+              </h2>
+
+              <p className="mt-2 text-xs text-text-muted">
+                The requested application could not be found.
               </p>
+
+              <Link
+                href="/recruiter/applications"
+                className="mt-5 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-white transition hover:bg-primary-hover"
+              >
+                <ArrowLeft size={14} />
+                Back to Applications
+              </Link>
             </div>
-          </div>
-        </section>
-
-        {/* Applied Job Information */}
-        <section className="rounded-xl border border-border bg-surface p-5">
-          <h2 className="mb-4 text-base font-semibold text-text">
-            Applied Job Information
-          </h2>
-
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <div>
-              <p className="text-xs text-text-muted">Job Title</p>
-              <p className="mt-1 flex items-center gap-2 text-sm font-semibold text-text">
-                <BriefcaseBusiness size={16} className="text-primary" />
-                {job?.title || "N/A"}
-              </p>
-            </div>
-
-            <div>
-              <p className="text-xs text-text-muted">Company</p>
-              <p className="mt-1 text-sm font-medium text-text">
-                {company?.companyName || "N/A"}
-              </p>
-            </div>
-
-            <div>
-              <p className="text-xs text-text-muted">Location</p>
-              <p className="mt-1 flex items-center gap-2 text-sm font-medium text-text">
-                <MapPin size={16} className="text-primary" />
-                {job?.location || "N/A"}
-              </p>
-            </div>
-
-            <div>
-              <p className="text-xs text-text-muted">Employment Type</p>
-              <p className="mt-1 text-sm font-medium text-text">
-                {job?.employmentType || "N/A"}
-              </p>
-            </div>
-
-            <div>
-              <p className="text-xs text-text-muted">Work Mode</p>
-              <p className="mt-1 text-sm font-medium text-text">
-                {job?.workMode || "N/A"}
-              </p>
-            </div>
-          </div>
-        </section>
-
-        {/* Cover Letter */}
-        <section className="rounded-xl border border-border bg-surface p-5">
-          <h2 className="mb-4 flex items-center gap-2 text-base font-semibold text-text">
-            <FileText size={18} className="text-primary" />
-            Cover Letter
-          </h2>
-
-          {application.coverLetter ? (
-            <p className="whitespace-pre-wrap text-sm leading-7 text-text-muted">
-              {application.coverLetter}
-            </p>
           ) : (
-            <p className="text-sm text-text-muted">
-              Candidate has not submitted a cover letter.
-            </p>
-          )}
-        </section>
+            <div className="mt-4 rounded-xl border border-border bg-surface p-4 sm:p-5">
+              {/* Candidate Overview */}
+              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-5">
+                <div className="flex min-w-0 items-center gap-3">
+                  {candidate?.profileImage ? (
+                    <img
+                      src={candidate.profileImage}
+                      alt={candidate.name || "Candidate"}
+                      className="h-14 w-14 shrink-0 rounded-full border border-border object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-primary-light text-primary">
+                      <User size={26} />
+                    </div>
+                  )}
 
-        {/* Resume */}
-        <section className="rounded-xl border border-border bg-surface p-5">
-          <h2 className="mb-4 text-base font-semibold text-text">
-            Candidate Resume
-          </h2>
+                  <div className="min-w-0">
+                    <h2 className="text-base font-bold text-text">
+                      {candidate?.name || "Candidate information unavailable"}
+                    </h2>
 
-          {application.resume ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-background p-4">
-              <div className="flex items-center gap-3">
-                <div className="rounded-lg bg-primary-light p-3 text-primary">
-                  <FileText size={24} />
+                    <p className="mt-1 flex items-center gap-2 text-xs text-text-muted">
+                      <Mail size={14} />
+                      {candidate?.email || "N/A"}
+                    </p>
+                  </div>
                 </div>
 
-                <div>
-                  <p className="text-sm font-semibold text-text">
-                    Candidate Resume
-                  </p>
+                <span
+                  className={`rounded-full px-3 py-1.5 text-xs font-semibold capitalize ${getStatusClass(application.status)}`}
+                >
+                  {application.status || "Unknown"}
+                </span>
+              </div>
+
+              {/* Application Information */}
+              <div className="py-5">
+                <h3 className="mb-4 flex items-center gap-2 text-sm font-bold text-text">
+                  <FileText size={17} className="text-primary" />
+                  Application Information
+                </h3>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="rounded-lg border border-border p-3">
+                    <p className="text-[11px] text-text-muted">
+                      Application ID
+                    </p>
+
+                    <p className="mt-1 break-all text-xs font-semibold text-text">
+                      {application._id}
+                    </p>
+                  </div>
+
+                  <div className="rounded-lg border border-border p-3">
+                    <p className="text-[11px] text-text-muted">Applied Date</p>
+
+                    <p className="mt-1 flex items-center gap-2 text-xs font-semibold text-text">
+                      <CalendarDays size={14} className="text-primary" />
+                      {formatDate(application.createdAt)}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Applied Job Information */}
+              <div className="border-t border-border py-5">
+                <h3 className="mb-4 flex items-center gap-2 text-sm font-bold text-text">
+                  <BriefcaseBusiness size={17} className="text-primary" />
+                  Applied Job Information
+                </h3>
+
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {[
+                    {
+                      label: "Job Title",
+                      value: job?.title || "N/A",
+                      icon: BriefcaseBusiness,
+                    },
+                    {
+                      label: "Company",
+                      value: company?.companyName || "N/A",
+                      icon: Building2,
+                    },
+                    {
+                      label: "Location",
+                      value: job?.location || "N/A",
+                      icon: MapPin,
+                    },
+                    {
+                      label: "Employment Type",
+                      value: job?.employmentType || "N/A",
+                      icon: BriefcaseBusiness,
+                    },
+                    {
+                      label: "Work Mode",
+                      value: job?.workMode || "N/A",
+                      icon: Building2,
+                    },
+                  ].map((item) => {
+                    const Icon = item.icon;
+
+                    return (
+                      <div
+                        key={item.label}
+                        className="flex items-start gap-3 rounded-lg border border-border p-3"
+                      >
+                        <div className="rounded-lg bg-primary-light p-2 text-primary">
+                          <Icon size={16} />
+                        </div>
+
+                        <div className="min-w-0">
+                          <p className="text-[11px] text-text-muted">
+                            {item.label}
+                          </p>
+
+                          <p className="mt-1 break-words text-xs font-semibold text-text">
+                            {item.value}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Cover Letter */}
+              <div className="border-t border-border py-5">
+                <h3 className="mb-4 flex items-center gap-2 text-sm font-bold text-text">
+                  <FileText size={17} className="text-primary" />
+                  Cover Letter
+                </h3>
+
+                <div className="rounded-lg border border-border p-3">
+                  {application.coverLetter ? (
+                    <p className="whitespace-pre-wrap text-xs leading-6 text-text-muted">
+                      {application.coverLetter}
+                    </p>
+                  ) : (
+                    <p className="text-xs text-text-muted">
+                      Candidate has not submitted a cover letter.
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {/* Candidate Resume */}
+              <div className="border-t border-border pt-5">
+                <h3 className="mb-4 flex items-center gap-2 text-sm font-bold text-text">
+                  <FileText size={17} className="text-primary" />
+                  Candidate Resume
+                </h3>
+
+                {application.resume ? (
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-background p-3">
+                    <div className="flex items-center gap-3">
+                      <div className="rounded-lg bg-primary-light p-2.5 text-primary">
+                        <FileText size={21} />
+                      </div>
+
+                      <div>
+                        <p className="text-xs font-semibold text-text">
+                          Candidate Resume
+                        </p>
+
+                        <p className="mt-1 text-[11px] text-text-muted">
+                          View or download submitted resume
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex gap-2">
+                      <a
+                        href={`/api/recruiter/applications/${id}/resume`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-xs font-semibold text-text transition hover:bg-background"
+                      >
+                        <ExternalLink size={14} />
+                        View
+                      </a>
+
+                      <a
+                        href={`/api/recruiter/applications/${id}/resume?download=1`}
+                        className="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-white transition hover:bg-primary-hover"
+                      >
+                        <Download size={14} />
+                        Download
+                      </a>
+                    </div>
+                  </div>
+                ) : (
                   <p className="text-xs text-text-muted">
-                    View or download submitted resume
+                    No resume has been submitted.
                   </p>
-                </div>
-              </div>
-
-              <div className="flex gap-2">
-                <a
-                  href={application.resume}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium text-text hover:bg-background"
-                >
-                  <ExternalLink size={15} />
-                  View
-                </a>
-
-                <a
-                  href={application.resume}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  download
-                  className="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-white hover:bg-primary-hover"
-                >
-                  <Download size={15} />
-                  Download
-                </a>
+                )}
               </div>
             </div>
-          ) : (
-            <p className="text-sm text-text-muted">
-              No resume has been submitted.
-            </p>
           )}
         </section>
       </main>
-    </div>
+    </>
   );
 }

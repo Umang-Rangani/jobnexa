@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import axiosInstance from "@/lib/axios";
 import { toast } from "sonner";
+
 import LoadingSpinner from "@/components/common/LoadingSpinner";
+import Breadcrumb from "@/components/common/Breadcrumb";
 
 export default function JobsPage() {
   const [jobs, setJobs] = useState([]);
@@ -193,6 +195,7 @@ export default function JobsPage() {
     <main className="min-h-screen bg-background">
       {/* Header */}
       <section className="border-b border-border bg-surface px-3 py-3 sm:px-5 lg:px-8">
+        
         <div className="mx-auto flex flex-wrap items-center gap-3 xl:flex-nowrap">
           <div className="shrink-0">
             <h1 className="text-base font-bold text-text">Find Jobs</h1>

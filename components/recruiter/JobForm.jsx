@@ -151,7 +151,7 @@ export default function JobForm({ mode = "create", jobId = null }) {
       <main className="min-h-screen bg-background">
         <section className="w-full px-3 py-5 sm:px-6 lg:px-8">
           {/* Page Heading */}
-          <h1 className="mb-4 text-lg font-bold text-text">
+          <h1 className="mb-2 text-lg font-bold text-text">
             {isEdit ? "Edit Job Information" : "Create Job Information"}
           </h1>
 

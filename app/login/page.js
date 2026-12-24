@@ -3,7 +3,8 @@
 import axiosInstance from "@/lib/axios";
 import Link from "next/link";
 import { useState } from "react";
-import { useRouter } from "next/navigation"; 
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 
 export default function LoginPage() {
   const [userType, setUserType] = useState("candidate");
@@ -12,7 +13,6 @@ export default function LoginPage() {
   const router = useRouter();
 
   const [loading, setLoading] = useState(false);
-  const [apiError, setApiError] = useState("");
 
   const [formData, setFormData] = useState({
     email: "",
@@ -20,7 +20,6 @@ export default function LoginPage() {
   });
 
   const [errors, setErrors] = useState({});
-  const [successMessage, setSuccessMessage] = useState("");
 
   // Handle Input Changes
   const handleChange = (e) => {
@@ -35,9 +34,6 @@ export default function LoginPage() {
       ...prev,
       [name]: "",
     }));
-
-    setSuccessMessage("");
-    setApiError("");
   };
 
   // Validate Form
@@ -65,9 +61,6 @@ export default function LoginPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    setSuccessMessage("");
-    setApiError("");
-
     const isValid = validateForm();
 
     if (!isValid) return;
@@ -78,10 +71,11 @@ export default function LoginPage() {
       const response = await axiosInstance.post("/auth/login", {
         email: formData.email.trim(),
         password: formData.password,
+        userType,
       });
 
       if (response.data.success) {
-        setSuccessMessage("Login successful! Redirecting...");
+        toast.success("Login successful! Redirecting...");
 
         const role = response.data.user.role;
 
@@ -97,7 +91,7 @@ export default function LoginPage() {
         }
       }
     } catch (error) {
-      setApiError(
+      toast.error(
         error.response?.data?.message ||
           "Something went wrong. Please try again.",
       );
@@ -299,23 +293,6 @@ export default function LoginPage() {
               <span className="text-xs text-text-muted">Remember me</span>
             </label>
 
-            {/* Success Message */}
-            {successMessage && (
-              <p className="rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-xs text-green-700">
-                {successMessage}
-              </p>
-            )}
-
-            {/* API Error Message */}
-            {apiError && (
-              <p
-                role="alert"
-                className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-600"
-              >
-                {apiError}
-              </p>
-            )}
-
             {/* Submit Button */}
             <button
               type="submit"
@@ -335,18 +312,9 @@ export default function LoginPage() {
             <div className="h-px flex-1 bg-border" />
           </div>
 
-          {/* Google Login UI */}
-          <button
-            type="button"
-            className="flex w-full items-center justify-center gap-2 rounded-lg border border-border bg-surface py-2.5 text-xs font-semibold text-text transition hover:bg-background"
-          >
-            <span className="text-base font-bold">G</span>
-            Continue with Google
-          </button>
-
           {/* Register Link */}
           <p className="mt-6 text-center text-xs text-text-muted">
-            Don't have an account?{" "}
+            Don&apos;t have an account?{" "}
             <Link
               href="/register"
               className="font-bold text-primary hover:underline"

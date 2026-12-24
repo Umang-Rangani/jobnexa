@@ -146,7 +146,7 @@ export default function RecruiterCompanyPage() {
       ) : (
         <main className="min-h-screen bg-background">
           <div className="w-full px-3 pt-5 sm:px-6 lg:px-8">
-            <h1 className="mb-4 text-lg font-bold text-text">
+            <h1 className="mb-2 text-lg font-bold text-text">
               Company Edit Form
             </h1>
             <Breadcrumb
