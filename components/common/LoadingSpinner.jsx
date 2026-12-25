@@ -1,6 +1,6 @@
 export default function LoadingSpinner({ message = "Loading..." }) {
   return (
-    <div className="flex min-h-[80vh] flex-col items-center justify-center gap-4">
+    <div className="flex min-h-[80vh] flex-col items-center justify-center gap-4 mb-10">
       {/* Animated Icon */}
       <div className="relative flex h-24 w-24 items-center justify-center">
         {/* Glow */}

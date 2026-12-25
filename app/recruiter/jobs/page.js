@@ -5,7 +5,7 @@ import Link from "next/link";
 import RecruiterHeader from "@/components/layout/RecruiterHeader";
 import axiosInstance from "@/lib/axios";
 import { toast } from "sonner";
-import { Eye, Pencil, Trash2 } from "lucide-react";
+import { Eye, Pencil, Search, Trash2, X } from "lucide-react";
 import DeleteConfirmModal from "@/components/common/DeleteConfirmModal";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 
@@ -15,6 +15,8 @@ export default function ManageJobsPage() {
   const [selectedJob, setSelectedJob] = useState(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
 
   const fetchJobs = async () => {
     try {
@@ -85,6 +87,19 @@ export default function ManageJobsPage() {
     });
   };
 
+  const filteredJobs = jobs.filter((job) => {
+    const searchValue = search.toLowerCase().trim();
+
+    const matchesSearch =
+      job.title?.toLowerCase().includes(searchValue) ||
+      job.company?.companyName?.toLowerCase().includes(searchValue) ||
+      job.location?.toLowerCase().includes(searchValue);
+
+    const matchesStatus = statusFilter === "all" || job.status === statusFilter;
+
+    return matchesSearch && matchesStatus;
+  });
+
   const counts = {
     total: jobs.length,
     pending: jobs.filter((job) => job.status === "pending").length,
@@ -103,8 +118,45 @@ export default function ManageJobsPage() {
           {/* Jobs Table */}
           <div className="overflow-hidden rounded-xl border border-border bg-surface">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
-              <h2 className="text-sm font-bold text-text">All Job Postings</h2>
+              <div className="flex w-full flex-1 items-center gap-5">
+                <div className="relative w-full max-w-md flex-1">
+                  <Search
+                    size={16}
+                    className="absolute top-1/2 left-3 -translate-y-1/2 text-text-muted"
+                  />
 
+                  <input
+                    type="text"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Search jobs by title, company or location..."
+                    className="w-full rounded-lg border border-border bg-background py-2 pr-3 pl-9 text-xs text-text outline-none transition placeholder:text-text-muted focus:border-primary"
+                  />
+
+                  {search && (
+                    <button
+                      type="button"
+                      onClick={() => setSearch("")}
+                      className="absolute top-1/2 right-3 -translate-y-1/2 text-text-muted transition hover:text-text"
+                      aria-label="Clear search"
+                    >
+                      <X size={14} />
+                    </button>
+                  )}
+                </div>
+
+                <select
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                  className="rounded-lg border border-border bg-background px-3 py-2 text-xs text-text outline-none focus:border-primary"
+                >
+                  <option value="all">All Status</option>
+                  <option value="pending">Pending</option>
+                  <option value="approved">Approved</option>
+                  <option value="rejected">Rejected</option>
+                  <option value="closed">Closed</option>
+                </select>
+              </div>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 {/* Statistics */}
                 <div className="grid flex-1 grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
@@ -143,14 +195,16 @@ export default function ManageJobsPage() {
 
             {loading ? (
               <LoadingSpinner message="Loading Jobs..." />
-            ) : jobs.length === 0 ? (
+            ) : filteredJobs.length === 0 ? (
               <div className="px-4 py-12 text-center">
                 <h3 className="text-sm font-bold text-text">
-                  No Jobs Posted Yet
+                  {search ? "No Matching Jobs Found" : "No Jobs Posted Yet"}
                 </h3>
 
                 <p className="mt-2 text-xs text-text-muted">
-                  Start by creating your first job opening.
+                  {search
+                    ? "Try searching with a different keyword."
+                    : "Start by creating your first job opening."}
                 </p>
 
                 <Link
@@ -175,7 +229,7 @@ export default function ManageJobsPage() {
                   </thead>
 
                   <tbody className="divide-y divide-border">
-                    {jobs.map((job) => (
+                    {filteredJobs.map((job) => (
                       <tr key={job._id} className="text-xs">
                         <td className="px-4 py-4">
                           <p className="font-semibold text-text">{job.title}</p>

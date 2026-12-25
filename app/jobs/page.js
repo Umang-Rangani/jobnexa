@@ -1,30 +1,41 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import axiosInstance from "@/lib/axios";
 import { toast } from "sonner";
 
 import LoadingSpinner from "@/components/common/LoadingSpinner";
-import Breadcrumb from "@/components/common/Breadcrumb";
 
 export default function JobsPage() {
+  const router = useRouter();
+
+  const searchParams = useSearchParams();
+  const selectedCategory = searchParams.get("category") || "";
+
+  // Jobs
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
 
+  // Filters
   const [selectedTypes, setSelectedTypes] = useState([]);
   const [selectedExperiences, setSelectedExperiences] = useState([]);
-  const [searchTerm, setSearchTerm] = useState("");
   const [selectedWorkModes, setSelectedWorkModes] = useState([]);
-  const [locationSearch, setLocationSearch] = useState("");
 
+  // Search
+  const [searchTerm, setSearchTerm] = useState("");
+  const [locationSearch, setLocationSearch] = useState("");
   const [appliedSearch, setAppliedSearch] = useState({
     keyword: "",
     location: "",
   });
 
+  // Sorting and Pagination
   const [sortBy, setSortBy] = useState("latest");
   const [currentPage, setCurrentPage] = useState(1);
+  const [totalJobs, setTotalJobs] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
 
   const jobsPerPage = 4;
 
@@ -62,11 +73,23 @@ export default function JobsPage() {
   };
 
   // Fetch Jobs From API
-  const fetchJobs = async () => {
+  const fetchJobs = useCallback(async () => {
     try {
       setLoading(true);
 
-      const response = await axiosInstance.get("/jobs");
+      const response = await axiosInstance.get("/jobs", {
+        params: {
+          category: selectedCategory || undefined,
+          type: selectedTypes.join(",") || undefined,
+          experience: selectedExperiences.join(",") || undefined,
+          workMode: selectedWorkModes.join(",") || undefined,
+          keyword: appliedSearch.keyword || undefined,
+          location: appliedSearch.location || undefined,
+          sort: sortBy,
+          page: currentPage,
+          limit: jobsPerPage,
+        },
+      });
 
       if (response.data.success) {
         const formattedJobs = response.data.jobs.map((job) => ({
@@ -79,14 +102,14 @@ export default function JobsPage() {
           workMode: job.workMode,
           experience: job.experience,
           salary: formatSalary(job.salaryMin, job.salaryMax),
-          salaryMin: job.salaryMin ?? 0,
-          salaryMax: job.salaryMax ?? 0,
           createdAt: job.createdAt,
           posted: getPostedDate(job.createdAt),
           color: "bg-primary-light text-primary",
         }));
 
         setJobs(formattedJobs);
+        setTotalJobs(response.data.totalJobs);
+        setTotalPages(response.data.totalPages);
       }
     } catch (error) {
       console.error("Fetch Jobs Error:", error);
@@ -95,110 +118,61 @@ export default function JobsPage() {
     } finally {
       setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    fetchJobs();
-  }, []);
-
-  // Filter Jobs
-  const filteredJobs = jobs.filter((job) => {
-    const keyword = appliedSearch.keyword.toLowerCase();
-    const location = appliedSearch.location.toLowerCase();
-
-    const matchesType =
-      selectedTypes.length === 0 || selectedTypes.includes(job.type);
-
-    const matchesSearch =
-      job.role.toLowerCase().includes(keyword) ||
-      job.company.toLowerCase().includes(keyword);
-
-    const matchesExperience =
-      selectedExperiences.length === 0 ||
-      selectedExperiences.includes(job.experience);
-
-    const matchesWorkMode =
-      selectedWorkModes.length === 0 ||
-      selectedWorkModes.includes(job.workMode);
-
-    const matchesLocation = job.location.toLowerCase().includes(location);
-
-    return (
-      matchesType &&
-      matchesSearch &&
-      matchesExperience &&
-      matchesWorkMode &&
-      matchesLocation
-    );
-  });
-
-  // Sort Jobs
-  const sortedJobs = [...filteredJobs].sort((a, b) => {
-    if (sortBy === "latest") {
-      return new Date(b.createdAt) - new Date(a.createdAt);
-    }
-
-    if (sortBy === "oldest") {
-      return new Date(a.createdAt) - new Date(b.createdAt);
-    }
-
-    if (sortBy === "high-low") {
-      return b.salaryMax - a.salaryMax;
-    }
-
-    if (sortBy === "low-high") {
-      return a.salaryMin - b.salaryMin;
-    }
-
-    return 0;
-  });
-
-  // Pagination
-  const totalPages = Math.ceil(sortedJobs.length / jobsPerPage);
-
-  const startIndex = (currentPage - 1) * jobsPerPage;
-
-  const currentJobs = sortedJobs.slice(startIndex, startIndex + jobsPerPage);
-
-  // Reset Page When Filters Change
-  useEffect(() => {
-    setCurrentPage(1);
   }, [
+    selectedCategory,
     selectedTypes,
     selectedExperiences,
     selectedWorkModes,
     appliedSearch,
     sortBy,
+    currentPage,
   ]);
+
+  // Fetch Whenever Filters Change
+  useEffect(() => {
+    fetchJobs();
+  }, [fetchJobs]);
+
+  // Apply Search
+  const handleSearch = () => {
+    setCurrentPage(1);
+
+    setAppliedSearch({
+      keyword: searchTerm.trim(),
+      location: locationSearch.trim(),
+    });
+  };
 
   // Clear All Filters
   const clearFilters = () => {
+    setLoading(true);
+
     setSelectedTypes([]);
     setSelectedWorkModes([]);
     setSelectedExperiences([]);
+
     setSearchTerm("");
     setLocationSearch("");
+
     setAppliedSearch({
       keyword: "",
       location: "",
     });
+
     setSortBy("latest");
     setCurrentPage(1);
-  };
 
-  // Loading UI
-  if (loading) {
-    return <LoadingSpinner message="Loading available jobs..." />;
-  }
+    router.replace("/jobs");
+  };
 
   return (
     <main className="min-h-screen bg-background">
       {/* Header */}
       <section className="border-b border-border bg-surface px-3 py-3 sm:px-5 lg:px-8">
-        
         <div className="mx-auto flex flex-wrap items-center gap-3 xl:flex-nowrap">
           <div className="shrink-0">
             <h1 className="text-base font-bold text-text">Find Jobs</h1>
+
             <p className="text-[10px] text-text-muted">Explore Opportunities</p>
           </div>
 
@@ -210,12 +184,7 @@ export default function JobsPage() {
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  setAppliedSearch((prev) => ({
-                    ...prev,
-                    keyword: searchTerm,
-                  }));
-                }
+                if (e.key === "Enter") handleSearch();
               }}
               className="min-w-0 flex-1 rounded-md border border-border bg-background px-3 py-2 text-xs text-text outline-none focus:border-primary"
             />
@@ -226,24 +195,14 @@ export default function JobsPage() {
               value={locationSearch}
               onChange={(e) => setLocationSearch(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  setAppliedSearch((prev) => ({
-                    ...prev,
-                    location: locationSearch,
-                  }));
-                }
+                if (e.key === "Enter") handleSearch();
               }}
               className="min-w-0 flex-1 rounded-md border border-border bg-background px-3 py-2 text-xs text-text outline-none focus:border-primary"
             />
 
             <button
               type="button"
-              onClick={() =>
-                setAppliedSearch({
-                  keyword: searchTerm,
-                  location: locationSearch,
-                })
-              }
+              onClick={handleSearch}
               className="shrink-0 rounded-md bg-primary px-4 py-2 text-xs font-semibold text-white transition hover:bg-primary-hover"
             >
               Search
@@ -253,14 +212,17 @@ export default function JobsPage() {
           {/* Results Count */}
           <div className="shrink-0">
             <p className="text-xs font-semibold text-text">
-              {sortedJobs.length} Jobs Found
+              {totalJobs} Jobs Found
             </p>
           </div>
 
           {/* Sorting */}
           <select
             value={sortBy}
-            onChange={(e) => setSortBy(e.target.value)}
+            onChange={(e) => {
+              setCurrentPage(1);
+              setSortBy(e.target.value);
+            }}
             className="shrink-0 rounded-md border border-border bg-surface px-2 py-2 text-[11px] text-text outline-none focus:border-primary"
           >
             <option value="latest">Latest</option>
@@ -302,6 +264,8 @@ export default function JobsPage() {
                       className="accent-primary"
                       checked={selectedTypes.includes(type)}
                       onChange={(e) => {
+                        setCurrentPage(1);
+
                         if (e.target.checked) {
                           setSelectedTypes((prev) => [...prev, type]);
                         } else {
@@ -311,6 +275,7 @@ export default function JobsPage() {
                         }
                       }}
                     />
+
                     {type}
                   </label>
                 ),
@@ -332,6 +297,8 @@ export default function JobsPage() {
                       className="accent-primary"
                       checked={selectedExperiences.includes(experience)}
                       onChange={(e) => {
+                        setCurrentPage(1);
+
                         if (e.target.checked) {
                           setSelectedExperiences((prev) => [
                             ...prev,
@@ -344,6 +311,7 @@ export default function JobsPage() {
                         }
                       }}
                     />
+
                     {experience}
                   </label>
                 ),
@@ -364,6 +332,8 @@ export default function JobsPage() {
                     className="accent-primary"
                     checked={selectedWorkModes.includes(mode)}
                     onChange={(e) => {
+                      setCurrentPage(1);
+
                       if (e.target.checked) {
                         setSelectedWorkModes((prev) => [...prev, mode]);
                       } else {
@@ -373,6 +343,7 @@ export default function JobsPage() {
                       }
                     }}
                   />
+
                   {mode}
                 </label>
               ))}
@@ -381,117 +352,126 @@ export default function JobsPage() {
 
           {/* Job Listings */}
           <div className="min-w-0">
-            <div className="space-y-3">
-              {currentJobs.length > 0 ? (
-                currentJobs.map((job) => (
-                  <article
-                    key={job.id}
-                    className="rounded-xl border border-border bg-surface p-4 transition hover:border-primary/40 hover:shadow-sm"
-                  >
-                    <div className="flex items-start gap-3">
-                      {/* Company Logo */}
-                      <div
-                        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-lg font-bold ${job.color}`}
+            {loading ? (
+              <div className="flex min-h-[300px] items-center justify-center rounded-xl border border-border bg-surface">
+                <LoadingSpinner message="Loading available jobs..." />
+              </div>
+            ) : (
+              <>
+                {/* Jobs List */}
+                <div className="space-y-3">
+                  {jobs.length > 0 ? (
+                    jobs.map((job) => (
+                      <article
+                        key={job.id}
+                        className="rounded-xl border border-border bg-surface p-4 transition hover:border-primary/40 hover:shadow-sm"
                       >
-                        {job.logo}
-                      </div>
-
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-start justify-between gap-2">
-                          <div>
-                            <h3 className="text-sm font-bold text-text">
-                              {job.role}
-                            </h3>
-
-                            <p className="mt-1 text-xs text-text-muted">
-                              {job.company} · {job.location}
-                            </p>
+                        <div className="flex items-start gap-3">
+                          {/* Company Logo */}
+                          <div
+                            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-lg font-bold ${job.color}`}
+                          >
+                            {job.logo}
                           </div>
 
-                          <span className="text-[11px] text-text-muted">
-                            {job.posted}
-                          </span>
-                        </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-start justify-between gap-2">
+                              <div>
+                                <h3 className="text-sm font-bold text-text">
+                                  {job.role}
+                                </h3>
 
-                        {/* Job Tags */}
-                        <div className="mt-3 flex flex-wrap gap-2">
-                          {[job.type, job.workMode, job.experience].map(
-                            (item) => (
-                              <span
-                                key={item}
-                                className="rounded-md bg-primary-light px-2 py-1 text-[10px] font-medium text-primary"
-                              >
-                                {item}
+                                <p className="mt-1 text-xs text-text-muted">
+                                  {job.company} · {job.location}
+                                </p>
+                              </div>
+
+                              <span className="text-[11px] text-text-muted">
+                                {job.posted}
                               </span>
-                            ),
-                          )}
-                        </div>
+                            </div>
 
-                        {/* Salary and Details */}
-                        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
-                          <span className="text-xs font-bold text-primary">
-                            {job.salary}
-                          </span>
+                            {/* Job Tags */}
+                            <div className="mt-3 flex flex-wrap gap-2">
+                              {[job.type, job.workMode, job.experience].map(
+                                (item) => (
+                                  <span
+                                    key={item}
+                                    className="rounded-md bg-primary-light px-2 py-1 text-[10px] font-medium text-primary"
+                                  >
+                                    {item}
+                                  </span>
+                                ),
+                              )}
+                            </div>
 
-                          <Link
-                            href={`/jobs/${job.id}`}
-                            className="rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-white transition hover:bg-primary-hover"
-                          >
-                            View Details →
-                          </Link>
+                            {/* Salary and Details */}
+                            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
+                              <span className="text-xs font-bold text-primary">
+                                {job.salary}
+                              </span>
+
+                              <Link
+                                href={`/jobs/${job.id}`}
+                                className="rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-white transition hover:bg-primary-hover"
+                              >
+                                View Details →
+                              </Link>
+                            </div>
+                          </div>
                         </div>
-                      </div>
+                      </article>
+                    ))
+                  ) : (
+                    <div className="rounded-xl border border-border bg-surface px-4 py-12 text-center">
+                      <div className="text-4xl">🔍</div>
+
+                      <h3 className="mt-3 text-base font-bold text-text">
+                        No Jobs Found
+                      </h3>
+
+                      <p className="mt-1 text-xs text-text-muted">
+                        Try changing your search or filters to find more
+                        opportunities.
+                      </p>
+
+                      <button
+                        onClick={clearFilters}
+                        className="mt-4 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-white hover:bg-primary-hover"
+                      >
+                        Clear All Filters
+                      </button>
                     </div>
-                  </article>
-                ))
-              ) : (
-                <div className="rounded-xl border border-border bg-surface px-4 py-12 text-center">
-                  <div className="text-4xl">🔍</div>
-
-                  <h3 className="mt-3 text-base font-bold text-text">
-                    No Jobs Found
-                  </h3>
-
-                  <p className="mt-1 text-xs text-text-muted">
-                    Try changing your search or filters to find more
-                    opportunities.
-                  </p>
-
-                  <button
-                    onClick={clearFilters}
-                    className="mt-4 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-white hover:bg-primary-hover"
-                  >
-                    Clear All Filters
-                  </button>
+                  )}
                 </div>
-              )}
-            </div>
 
-            {/* Pagination */}
-            {totalPages > 1 && (
-              <div className="mt-5 flex items-center justify-between border-t border-border pt-4">
-                <p className="text-xs text-text-muted">
-                  Page {currentPage} of {totalPages}
-                </p>
+                {/* Pagination */}
+                {totalPages > 1 && (
+                  <div className="mt-5 flex items-center justify-between border-t border-border pt-4">
+                    <p className="text-xs text-text-muted">
+                      Page {currentPage} of {totalPages}
+                    </p>
 
-                <div className="flex items-center gap-2">
-                  <button
-                    disabled={currentPage === 1}
-                    onClick={() => setCurrentPage((prev) => prev - 1)}
-                    className="rounded-lg border border-border px-3 py-2 text-xs font-medium text-text disabled:cursor-not-allowed disabled:opacity-40"
-                  >
-                    ← Previous
-                  </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        disabled={currentPage === 1}
+                        onClick={() => setCurrentPage((prev) => prev - 1)}
+                        className="rounded-lg border border-border px-3 py-2 text-xs font-medium text-text disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        ← Previous
+                      </button>
 
-                  <button
-                    disabled={currentPage === totalPages}
-                    onClick={() => setCurrentPage((prev) => prev + 1)}
-                    className="rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40"
-                  >
-                    Next →
-                  </button>
-                </div>
-              </div>
+                      <button
+                        disabled={currentPage === totalPages}
+                        onClick={() => setCurrentPage((prev) => prev + 1)}
+                        className="rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        Next →
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </>
             )}
           </div>
         </div>

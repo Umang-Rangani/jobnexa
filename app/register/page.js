@@ -1,15 +1,23 @@
 "use client";
 
-import axiosInstance from "@/lib/axios";
-import Link from "next/link";
 import { useState } from "react";
+import Link from "next/link";
+import axiosInstance from "@/lib/axios";
+import { toast } from "sonner";
+import {
+  Eye,
+  EyeOff,
+  BriefcaseBusiness,
+  UserRound,
+  CheckCircle2,
+  Sparkles,
+} from "lucide-react";
 
 export default function RegisterPage() {
   const [userType, setUserType] = useState("candidate");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [apiError, setApiError] = useState("");
 
   const [formData, setFormData] = useState({
     name: "",
@@ -22,47 +30,38 @@ export default function RegisterPage() {
   });
 
   const [errors, setErrors] = useState({});
-  const [success, setSuccess] = useState("");
 
   // Input Change Handler
   const handleChange = (e) => {
     const { name, value, checked, type } = e.target;
 
-    const updatedValue = type === "checkbox" ? checked : value;
-
     setFormData((prev) => ({
       ...prev,
-      [name]: updatedValue,
+      [name]: type === "checkbox" ? checked : value,
     }));
 
     setErrors((prev) => ({
       ...prev,
       [name]: "",
     }));
-
-    setSuccess("");
-    setApiError("");
   };
 
-  // Validation Function
+  // Validation
   const validateForm = () => {
     const newErrors = {};
 
-    // Full Name Validation
     if (!formData.name.trim()) {
       newErrors.name = "Full name is required.";
     } else if (formData.name.trim().length < 2) {
       newErrors.name = "Name must contain at least 2 characters.";
     }
 
-    // Email Validation
     if (!formData.email.trim()) {
       newErrors.email = "Email address is required.";
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
-      newErrors.email = "Please enter a valid email address.";
+      newErrors.email = "Enter a valid email address.";
     }
 
-    // Recruiter Validation
     if (userType === "recruiter") {
       if (!formData.companyName.trim()) {
         newErrors.companyName = "Company name is required.";
@@ -73,46 +72,43 @@ export default function RegisterPage() {
       }
     }
 
-    // Password Validation
     if (!formData.password) {
       newErrors.password = "Password is required.";
     } else if (formData.password.length < 8) {
-      newErrors.password = "Password must contain at least 8 characters.";
+      newErrors.password = "Minimum 8 characters required.";
     } else if (!/[A-Z]/.test(formData.password)) {
-      newErrors.password = "Include at least one uppercase letter.";
+      newErrors.password = "Include one uppercase letter.";
     } else if (!/[a-z]/.test(formData.password)) {
-      newErrors.password = "Include at least one lowercase letter.";
+      newErrors.password = "Include one lowercase letter.";
     } else if (!/[0-9]/.test(formData.password)) {
-      newErrors.password = "Include at least one number.";
+      newErrors.password = "Include one number.";
     }
 
-    // Confirm Password Validation
     if (!formData.confirmPassword) {
-      newErrors.confirmPassword = "Please confirm your password.";
+      newErrors.confirmPassword = "Confirm your password.";
     } else if (formData.password !== formData.confirmPassword) {
       newErrors.confirmPassword = "Passwords do not match.";
     }
 
-    // Terms Validation
     if (!formData.terms) {
-      newErrors.terms = "Please accept the Terms & Conditions.";
+      newErrors.terms = "Please accept Terms & Conditions.";
     }
 
     setErrors(newErrors);
 
-    return Object.keys(newErrors).length === 0;
+    if (Object.keys(newErrors).length > 0) {
+      toast.error("Please fix the errors in the form.");
+      return false;
+    }
+
+    return true;
   };
 
-  // Form Submit Handler
+  // Submit Handler
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    setSuccess("");
-    setApiError("");
-
-    const isValid = validateForm();
-
-    if (!isValid) return;
+    if (!validateForm()) return;
 
     try {
       setLoading(true);
@@ -128,12 +124,23 @@ export default function RegisterPage() {
         }),
       });
 
-      setSuccess(response.data.message);
+      toast.success(response.data.message || "Account created successfully!");
 
-      // Registration successful
       console.log("Registered User:", response.data.user);
+
+      setFormData({
+        name: "",
+        email: "",
+        companyName: "",
+        designation: "",
+        password: "",
+        confirmPassword: "",
+        terms: false,
+      });
+
+      setErrors({});
     } catch (error) {
-      setApiError(
+      toast.error(
         error.response?.data?.message ||
           "Registration failed. Please try again.",
       );
@@ -142,58 +149,104 @@ export default function RegisterPage() {
     }
   };
 
-  // Input Styling
+  // Common Input Styling
   const inputClass = (field) =>
-    `w-full rounded-md border ${
+    `h-9 w-full rounded-lg border ${
       errors[field] ? "border-red-500" : "border-border"
-    } bg-background px-3 py-2 text-xs text-text outline-none transition placeholder:text-text-muted/70 focus:border-primary`;
+    } bg-background px-3 text-xs text-text outline-none transition placeholder:text-text-muted/60 focus:border-primary focus:ring-2 focus:ring-primary/10`;
+
+  // Reusable Field
+  const Field = ({ label, name, type = "text", placeholder, autoComplete }) => (
+    <div className="min-w-0">
+      <label
+        htmlFor={name}
+        className="mb-1.5 block text-[11px] font-semibold text-text"
+      >
+        {label}
+      </label>
+
+      <input
+        id={name}
+        name={name}
+        type={type}
+        placeholder={placeholder}
+        value={formData[name]}
+        onChange={handleChange}
+        autoComplete={autoComplete}
+        aria-invalid={!!errors[name]}
+        className={inputClass(name)}
+      />
+
+      {errors[name] && (
+        <p className="mt-1 text-[10px] text-red-500">{errors[name]}</p>
+      )}
+    </div>
+  );
 
   return (
-    <main className="flex min-h-[calc(100svh-0px)] items-center justify-center bg-background px-3 py-3 sm:px-5">
-      <div className="grid w-full max-w-4xl overflow-hidden rounded-xl border border-border bg-surface shadow-sm md:grid-cols-[0.85fr_1.15fr]">
-        {/* Left Welcome Section */}
-        <div className="relative hidden flex-col justify-between overflow-hidden bg-primary p-6 text-white md:flex">
+    <main className="flex min-h-[100svh] items-center justify-center bg-background px-3 py-4 sm:px-5">
+      <div className="grid w-full max-w-6xl overflow-hidden rounded-2xl border border-border bg-surface shadow-lg lg:grid-cols-[0.7fr_1.3fr]">
+        {/* Left Welcome Panel */}
+        <div className="relative hidden flex-col justify-between overflow-hidden bg-primary p-7 text-white lg:flex">
           <div className="relative z-10">
             <Link href="/" className="inline-flex items-center gap-2">
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white text-lg font-extrabold text-primary">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-xl font-extrabold text-primary">
                 J
               </span>
-              <span className="text-lg font-bold">JobNexa</span>
+              <span className="text-xl font-bold">JobNexa</span>
             </Link>
 
-            <div className="mt-10">
-              <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-medium">
-                Join JobNexa
+            <div className="mt-16">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[11px] font-medium">
+                <Sparkles size={13} />
+                Welcome to JobNexa
               </span>
 
               <h1 className="mt-5 text-3xl font-bold leading-tight">
-                Your Future Begins With One Step.
+                Your Career.
+                <br />
+                Your Future.
+                <br />
+                Your Journey.
               </h1>
 
-              <p className="mt-4 text-sm leading-6 text-white/80">
-                Create your account and unlock new career opportunities. Connect
-                with companies and build your professional journey.
+              <p className="mt-4 text-sm leading-6 text-white/75">
+                Create your account and connect with exciting career
+                opportunities and talented professionals.
               </p>
+            </div>
+
+            <div className="mt-9 space-y-4">
+              {[
+                "Discover exciting job opportunities",
+                "Connect with leading companies",
+                "Build your professional journey",
+              ].map((item) => (
+                <div key={item} className="flex items-center gap-2.5">
+                  <CheckCircle2 size={17} className="shrink-0 text-white/90" />
+                  <span className="text-xs text-white/85">{item}</span>
+                </div>
+              ))}
             </div>
           </div>
 
-          <div className="relative z-10 rounded-xl border border-white/20 bg-white/10 p-4">
+          <div className="relative z-10 border-t border-white/20 pt-5">
             <p className="text-sm font-semibold">
               One Platform. Endless Opportunities.
             </p>
-            <p className="mt-2 text-xs text-white/70">
+            <p className="mt-1 text-xs text-white/65">
               Find jobs, discover talent and grow together.
             </p>
           </div>
 
-          <div className="absolute -bottom-20 -right-16 h-64 w-64 rounded-full border-[35px] border-white/10" />
-          <div className="absolute -right-10 top-20 h-40 w-40 rounded-full bg-white/10 blur-2xl" />
+          <div className="absolute -bottom-24 -right-20 h-72 w-72 rounded-full border-[40px] border-white/10" />
+          <div className="absolute -right-12 top-24 h-44 w-44 rounded-full bg-white/10 blur-3xl" />
         </div>
 
         {/* Registration Form */}
-        <div className="p-4 sm:p-5 md:p-6">
+        <div className="p-4 sm:p-6 lg:p-7">
           {/* Mobile Logo */}
-          <div className="mb-5 md:hidden">
+          <div className="mb-4 lg:hidden">
             <Link href="/" className="inline-flex items-center gap-2">
               <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-lg font-extrabold text-white">
                 J
@@ -202,33 +255,41 @@ export default function RegisterPage() {
             </Link>
           </div>
 
+          {/* Heading */}
           <div>
-            <h2 className="text-xl font-bold text-text">Create Your Account</h2>
+            <p className="text-[10px] font-bold uppercase tracking-wider text-primary">
+              Get Started Today
+            </p>
+
+            <h2 className="mt-1 text-xl font-bold text-text sm:text-2xl">
+              Create Your Account
+            </h2>
+
             <p className="mt-1 text-xs text-text-muted">
-              Join JobNexa and start your journey today.
+              Join JobNexa and start your journey.
             </p>
           </div>
 
           {/* Account Type */}
-          <div className="mt-5">
-            <label className="mb-2 block text-xs font-semibold text-text">
+          <div className="mt-4">
+            <label className="mb-2 block text-[11px] font-semibold text-text">
               Register As
             </label>
 
-            <div className="grid grid-cols-2 gap-2 rounded-lg bg-background p-1">
+            <div className="grid grid-cols-2 gap-2 rounded-xl bg-background p-1">
               <button
                 type="button"
                 onClick={() => {
                   setUserType("candidate");
                   setErrors({});
-                  setSuccess("");
                 }}
-                className={`rounded-md py-2 text-xs font-semibold transition ${
+                className={`flex h-9 items-center justify-center gap-2 rounded-lg text-xs font-semibold transition ${
                   userType === "candidate"
                     ? "bg-primary text-white shadow-sm"
                     : "text-text-muted hover:text-text"
                 }`}
               >
+                <UserRound size={15} />
                 Candidate
               </button>
 
@@ -237,253 +298,157 @@ export default function RegisterPage() {
                 onClick={() => {
                   setUserType("recruiter");
                   setErrors({});
-                  setSuccess("");
                 }}
-                className={`rounded-md py-2 text-xs font-semibold transition ${
+                className={`flex h-9 items-center justify-center gap-2 rounded-lg text-xs font-semibold transition ${
                   userType === "recruiter"
                     ? "bg-primary text-white shadow-sm"
                     : "text-text-muted hover:text-text"
                 }`}
               >
+                <BriefcaseBusiness size={15} />
                 Recruiter
               </button>
             </div>
           </div>
 
           {/* Form */}
-          <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-3.5">
-            {/* Full Name */}
-            <div>
-              <label
-                htmlFor="name"
-                className="mb-1.5 block text-xs font-semibold text-text"
-              >
-                Full Name
-              </label>
-
-              <input
-                id="name"
+          <form onSubmit={handleSubmit} noValidate className="mt-4">
+            <div className="grid grid-cols-1 gap-x-3 gap-y-3 sm:grid-cols-2">
+              <Field
+                label="Full Name"
                 name="name"
-                type="text"
                 placeholder="Enter your full name"
-                value={formData.name}
-                onChange={handleChange}
                 autoComplete="name"
-                aria-invalid={!!errors.name}
-                aria-describedby={errors.name ? "name-error" : undefined}
-                className={inputClass("name")}
               />
 
-              {errors.name && (
-                <p id="name-error" className="mt-1 text-[11px] text-red-500">
-                  {errors.name}
-                </p>
-              )}
-            </div>
-
-            {/* Email */}
-            <div>
-              <label
-                htmlFor="email"
-                className="mb-1.5 block text-xs font-semibold text-text"
-              >
-                {userType === "recruiter" ? "Work Email" : "Email Address"}
-              </label>
-
-              <input
-                id="email"
+              <Field
+                label={
+                  userType === "recruiter" ? "Work Email" : "Email Address"
+                }
                 name="email"
                 type="email"
                 placeholder="you@example.com"
-                value={formData.email}
-                onChange={handleChange}
                 autoComplete="email"
-                aria-invalid={!!errors.email}
-                aria-describedby={errors.email ? "email-error" : undefined}
-                className={inputClass("email")}
               />
 
-              {errors.email && (
-                <p id="email-error" className="mt-1 text-[11px] text-red-500">
-                  {errors.email}
-                </p>
-              )}
-            </div>
-
-            {/* Recruiter Fields */}
-            {userType === "recruiter" && (
-              <>
-                {/* Company Name */}
-                <div>
-                  <label
-                    htmlFor="companyName"
-                    className="mb-1.5 block text-xs font-semibold text-text"
-                  >
-                    Company Name
-                  </label>
-
-                  <input
-                    id="companyName"
+              {/* Recruiter Fields */}
+              {userType === "recruiter" && (
+                <>
+                  <Field
+                    label="Company Name"
                     name="companyName"
-                    type="text"
                     placeholder="Enter company name"
-                    value={formData.companyName}
-                    onChange={handleChange}
-                    aria-invalid={!!errors.companyName}
-                    aria-describedby={
-                      errors.companyName ? "company-error" : undefined
-                    }
-                    className={inputClass("companyName")}
                   />
 
-                  {errors.companyName && (
-                    <p
-                      id="company-error"
-                      className="mt-1 text-[11px] text-red-500"
-                    >
-                      {errors.companyName}
-                    </p>
-                  )}
-                </div>
-
-                {/* Designation */}
-                <div>
-                  <label
-                    htmlFor="designation"
-                    className="mb-1.5 block text-xs font-semibold text-text"
-                  >
-                    Your Designation
-                  </label>
-
-                  <input
-                    id="designation"
+                  <Field
+                    label="Your Designation"
                     name="designation"
-                    type="text"
                     placeholder="e.g. HR Manager"
-                    value={formData.designation}
+                  />
+                </>
+              )}
+
+              {/* Password */}
+              <div>
+                <label
+                  htmlFor="password"
+                  className="mb-1.5 block text-[11px] font-semibold text-text"
+                >
+                  Password
+                </label>
+
+                <div className="relative">
+                  <input
+                    id="password"
+                    name="password"
+                    type={showPassword ? "text" : "password"}
+                    placeholder="Minimum 8 characters"
+                    value={formData.password}
                     onChange={handleChange}
-                    aria-invalid={!!errors.designation}
-                    aria-describedby={
-                      errors.designation ? "designation-error" : undefined
-                    }
-                    className={inputClass("designation")}
+                    autoComplete="new-password"
+                    aria-invalid={!!errors.password}
+                    className={`${inputClass("password")} pr-10`}
                   />
 
-                  {errors.designation && (
-                    <p
-                      id="designation-error"
-                      className="mt-1 text-[11px] text-red-500"
-                    >
-                      {errors.designation}
-                    </p>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={
+                      showPassword ? "Hide password" : "Show password"
+                    }
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-text-muted transition hover:text-primary"
+                  >
+                    {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                  </button>
                 </div>
-              </>
-            )}
 
-            {/* Password */}
-            <div>
-              <label
-                htmlFor="password"
-                className="mb-1.5 block text-xs font-semibold text-text"
-              >
-                Password
-              </label>
-
-              <div className="relative">
-                <input
-                  id="password"
-                  name="password"
-                  type={showPassword ? "text" : "password"}
-                  placeholder="Minimum 8 characters"
-                  value={formData.password}
-                  onChange={handleChange}
-                  autoComplete="new-password"
-                  aria-invalid={!!errors.password}
-                  aria-describedby={
-                    errors.password ? "password-error" : undefined
-                  }
-                  className={`${inputClass("password")} pr-16`}
-                />
-
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-primary"
-                >
-                  {showPassword ? "Hide" : "Show"}
-                </button>
+                {errors.password && (
+                  <p className="mt-1 text-[10px] text-red-500">
+                    {errors.password}
+                  </p>
+                )}
               </div>
 
-              {errors.password && (
-                <p
-                  id="password-error"
-                  className="mt-1 text-[11px] text-red-500"
+              {/* Confirm Password */}
+              <div>
+                <label
+                  htmlFor="confirmPassword"
+                  className="mb-1.5 block text-[11px] font-semibold text-text"
                 >
-                  {errors.password}
-                </p>
-              )}
-            </div>
+                  Confirm Password
+                </label>
 
-            {/* Confirm Password */}
-            <div>
-              <label
-                htmlFor="confirmPassword"
-                className="mb-1.5 block text-xs font-semibold text-text"
-              >
-                Confirm Password
-              </label>
+                <div className="relative">
+                  <input
+                    id="confirmPassword"
+                    name="confirmPassword"
+                    type={showConfirmPassword ? "text" : "password"}
+                    placeholder="Re-enter your password"
+                    value={formData.confirmPassword}
+                    onChange={handleChange}
+                    autoComplete="new-password"
+                    aria-invalid={!!errors.confirmPassword}
+                    className={`${inputClass("confirmPassword")} pr-10`}
+                  />
 
-              <div className="relative">
-                <input
-                  id="confirmPassword"
-                  name="confirmPassword"
-                  type={showConfirmPassword ? "text" : "password"}
-                  placeholder="Re-enter your password"
-                  value={formData.confirmPassword}
-                  onChange={handleChange}
-                  autoComplete="new-password"
-                  aria-invalid={!!errors.confirmPassword}
-                  aria-describedby={
-                    errors.confirmPassword
-                      ? "confirm-password-error"
-                      : undefined
-                  }
-                  className={`${inputClass("confirmPassword")} pr-16`}
-                />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                    aria-label={
+                      showConfirmPassword
+                        ? "Hide confirm password"
+                        : "Show confirm password"
+                    }
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-text-muted transition hover:text-primary"
+                  >
+                    {showConfirmPassword ? (
+                      <EyeOff size={15} />
+                    ) : (
+                      <Eye size={15} />
+                    )}
+                  </button>
+                </div>
 
-                <button
-                  type="button"
-                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-primary"
-                >
-                  {showConfirmPassword ? "Hide" : "Show"}
-                </button>
+                {errors.confirmPassword && (
+                  <p className="mt-1 text-[10px] text-red-500">
+                    {errors.confirmPassword}
+                  </p>
+                )}
               </div>
-
-              {errors.confirmPassword && (
-                <p
-                  id="confirm-password-error"
-                  className="mt-1 text-[11px] text-red-500"
-                >
-                  {errors.confirmPassword}
-                </p>
-              )}
             </div>
 
             {/* Terms */}
-            <div>
-              <label className="flex cursor-pointer items-start gap-2 pt-1">
+            <div className="mt-3">
+              <label className="flex cursor-pointer items-start gap-2">
                 <input
                   type="checkbox"
                   name="terms"
                   checked={formData.terms}
                   onChange={handleChange}
-                  aria-invalid={!!errors.terms}
-                  className="mt-0.5 h-3.5 w-3.5 accent-primary"
+                  className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-primary"
                 />
 
-                <span className="text-xs leading-5 text-text-muted">
+                <span className="text-[11px] leading-5 text-text-muted">
                   I agree to the{" "}
                   <Link
                     href="/terms"
@@ -502,42 +467,23 @@ export default function RegisterPage() {
               </label>
 
               {errors.terms && (
-                <p className="mt-1 text-[11px] text-red-500">{errors.terms}</p>
+                <p className="mt-1 text-[10px] text-red-500">{errors.terms}</p>
               )}
             </div>
-
-            {/* Success Message */}
-            {success && (
-              <p
-                role="status"
-                className="rounded-lg bg-green-50 px-3 py-2 text-xs text-green-700"
-              >
-                {success}
-              </p>
-            )}
-
-            {/* API Error Message */}
-            {apiError && (
-              <p
-                role="alert"
-                className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600"
-              >
-                {apiError}
-              </p>
-            )}
 
             {/* Submit */}
             <button
               type="submit"
               disabled={loading}
-              className="w-full rounded-lg bg-primary py-2.5 text-sm font-semibold text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
+              className="mt-4 flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-primary text-xs font-bold text-white shadow-sm transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading ? "Creating Account..." : "Create Account"}
+              {!loading && <Sparkles size={14} />}
             </button>
           </form>
 
-          {/* Login Link */}
-          <p className="mt-5 text-center text-xs text-text-muted">
+          {/* Login */}
+          <p className="mt-4 text-center text-xs text-text-muted">
             Already have an account?{" "}
             <Link
               href="/login"

@@ -1,107 +1,101 @@
-const featuredJobs = [
-  {
-    company: "Google",
-    role: "Frontend Developer",
-    location: "Remote",
-    salary: "₹12 - 18 LPA",
-    type: "Full Time",
-    logo: "G",
-    color: "bg-blue-100 text-blue-700",
-  },
-  {
-    company: "Microsoft",
-    role: "UI/UX Designer",
-    location: "Bangalore",
-    salary: "₹8 - 14 LPA",
-    type: "Hybrid",
-    logo: "M",
-    color: "bg-indigo-100 text-indigo-700",
-  },
-  {
-    company: "Amazon",
-    role: "Full Stack Developer",
-    location: "Ahmedabad",
-    salary: "₹10 - 16 LPA",
-    type: "Full Time",
-    logo: "A",
-    color: "bg-orange-100 text-orange-700",
-  },
-];
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import axiosInstance from "@/lib/axios";
+import { toast } from "sonner";
+import {
+  ArrowRight,
+  BriefcaseBusiness,
+  Building2,
+  Sparkles,
+} from "lucide-react";
+import Image from "next/image";
 
 export default function HeroSection() {
+  const [featuredJobs, setFeaturedJobs] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  // Fetch Featured Jobs
+  useEffect(() => {
+    const fetchFeaturedJobs = async () => {
+      try {
+        const response = await axiosInstance.get("/jobs");
+
+        if (response.data.success) {
+          setFeaturedJobs(response.data.jobs.slice(0, 3));
+        }
+      } catch (error) {
+        toast.error(
+          error.response?.data?.message || "Failed to load featured jobs.",
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchFeaturedJobs();
+  }, []);
+
   return (
     <section className="bg-background">
       <div className="mx-auto w-full px-3 py-5 sm:px-5 lg:px-8 lg:py-7">
         <div className="grid items-center gap-6 lg:grid-cols-2 lg:gap-8">
           {/* Left Content */}
-          <div>
-            <span className="inline-flex items-center gap-2 rounded-md bg-primary-light px-3 py-1.5 text-xs font-semibold text-primary">
-              <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+          <div className="max-w-xl">
+            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary-light px-3 py-1.5 text-xs font-semibold text-primary">
+              <Sparkles size={14} />
               Your Career, Your Future
-            </span>
+            </div>
 
-            <h1 className="mt-4 text-3xl font-extrabold leading-tight tracking-tight text-text sm:text-4xl">
-              Find Your Dream Job
-              <span className="block text-primary">Build Your Future.</span>
+            <h1 className="text-3xl font-bold leading-tight tracking-tight text-text sm:text-4xl lg:text-5xl">
+              Find Your Dream Job.
+              <span className="mt-1 block text-primary">
+                Build Your Future.
+              </span>
             </h1>
 
-            <p className="mt-3 max-w-lg text-sm leading-6 text-text-muted">
-              Discover great career opportunities, connect with top companies
-              and find the right job for your skills.
+            <p className="mt-4 max-w-lg text-sm leading-6 text-text-muted sm:text-base">
+              Discover exciting career opportunities, connect with top
+              companies, and take the next step toward your professional
+              success.
             </p>
 
-            {/* Search */}
-            <div className="mt-5 rounded-xl border border-border bg-surface p-2 shadow-sm">
-              <div className="grid gap-2 sm:grid-cols-[1fr_0.8fr_auto]">
-                <div className="flex min-w-0 items-center gap-2 rounded-lg bg-background px-3 py-3">
-                  <span className="text-lg text-primary">⌕</span>
-                  <input
-                    type="text"
-                    placeholder="Job title or skills"
-                    className="w-full min-w-0 bg-transparent text-sm text-text outline-none placeholder:text-text-muted"
-                  />
-                </div>
+            {/* <div className="mt-6">
+              <Link
+                href="/jobs"
+                className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-hover"
+              >
+                Explore Jobs
+                <ArrowRight size={17} />
+              </Link>
+            </div> */}
 
-                <div className="flex min-w-0 items-center gap-2 rounded-lg bg-background px-3 py-3">
-                  <span className="text-base text-primary">⌖</span>
-                  <input
-                    type="text"
-                    placeholder="Location"
-                    className="w-full min-w-0 bg-transparent text-sm text-text outline-none placeholder:text-text-muted"
-                  />
-                </div>
+            <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3 text-xs text-text-muted sm:text-sm">
+              <div className="flex items-center gap-2">
+                <BriefcaseBusiness size={16} className="text-primary" />
+                Find opportunities
+              </div>
 
-                <button
-                  type="button"
-                  className="rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-white transition hover:bg-primary-hover"
-                >
-                  Search Jobs
-                </button>
+              <div className="flex items-center gap-2">
+                <Building2 size={16} className="text-primary" />
+                Top companies
+              </div>
+
+              <div className="flex items-center gap-2">
+                <Sparkles size={16} className="text-primary" />
+                Grow your career
               </div>
             </div>
-
-            {/* Trending */}
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              <span className="text-xs font-bold text-text">Popular:</span>
-
-              {["React", "Remote", "UI/UX", "Node.js"].map((item) => (
-                <span
-                  key={item}
-                  className="cursor-pointer rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs text-text-muted transition hover:border-primary hover:text-primary"
-                >
-                  {item}
-                </span>
-              ))}
-            </div>
           </div>
-
           {/* Right Content */}
-          <div className="rounded-xl border border-border bg-surface p-3 shadow-sm sm:p-4">
+          <div className="min-h-[390px] rounded-xl border border-border bg-surface p-3 shadow-sm sm:min-h-[390px] sm:p-4">
             <div className="mb-3 flex items-center justify-between">
               <div>
                 <p className="text-xs font-medium text-primary">
                   Top Opportunities
                 </p>
+
                 <h2 className="text-lg font-bold text-text">Featured Jobs</h2>
               </div>
 
@@ -110,51 +104,115 @@ export default function HeroSection() {
               </span>
             </div>
 
-            <div className="space-y-2">
-              {featuredJobs.map((job) => (
-                <div
-                  key={job.company}
-                  className="flex items-center gap-3 rounded-lg border border-border bg-background p-3 transition hover:border-primary/40 hover:shadow-sm"
-                >
+            <div className="min-h-79 space-y-2">
+              {loading ? (
+                // Featured Jobs Shimmer Skeleton
+                Array.from({ length: 3 }).map((_, index) => (
                   <div
-                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-base font-bold ${job.color}`}
+                    key={index}
+                    className="flex h-26 items-center gap-3 rounded-lg border border-border bg-background p-3"
                   >
-                    {job.logo}
-                  </div>
+                    {/* Logo Skeleton */}
+                    <div className="h-10 w-10 shrink-0 animate-pulse rounded-lg bg-border" />
 
-                  <div className="min-w-0 flex-1">
-                    <h3 className="truncate text-sm font-bold text-text">
-                      {job.role}
-                    </h3>
+                    {/* Job Details Skeleton */}
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <div className="h-3.5 w-3/5 animate-pulse rounded bg-border" />
 
-                    <p className="mt-0.5 truncate text-xs text-text-muted">
-                      {job.company} · {job.location}
-                    </p>
+                      <div className="h-2.5 w-4/5 animate-pulse rounded bg-border" />
 
-                    <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                      <span className="text-xs font-semibold text-primary">
-                        {job.salary}
-                      </span>
-                      <span className="rounded bg-primary-light px-1.5 py-0.5 text-[10px] font-medium text-primary">
-                        {job.type}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <div className="h-3 w-24 animate-pulse rounded bg-border" />
+
+                        <div className="h-4 w-14 animate-pulse rounded bg-border" />
+                      </div>
                     </div>
-                  </div>
 
-                  <span className="text-base text-text-muted">→</span>
-                </div>
-              ))}
+                    {/* Arrow Skeleton */}
+                    <div className="h-4 w-4 shrink-0 animate-pulse rounded bg-border" />
+                  </div>
+                ))
+              ) : featuredJobs.length > 0 ? (
+                featuredJobs.map((job) => (
+                  <Link
+                    href={`/jobs/${job._id}`}
+                    key={job._id}
+                    className="flex h-26 items-center gap-3 rounded-lg border border-border bg-background p-3 transition hover:border-primary/40 hover:shadow-sm"
+                  >
+                    {/* Company Logo */}
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-primary-light text-base font-bold text-primary">
+                      {job.company?.logo ? (
+                        <Image
+                          src={job.company.logo}
+                          alt={job.company.companyName || "Company"}
+                          width={40}
+                          height={40}
+                          className="h-full w-full object-contain"
+                        />
+                      ) : (
+                        job.company?.companyName?.charAt(0)?.toUpperCase() ||
+                        "C"
+                      )}
+                    </div>
+
+                    {/* Job Information */}
+                    <div className="min-w-0 flex-1">
+                      <h3 className="truncate text-sm font-bold text-text">
+                        {job.title}
+                      </h3>
+
+                      <p className="mt-0.5 truncate text-xs text-text-muted">
+                        {job.company?.companyName || "Company"} · {job.location}
+                      </p>
+
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                        <span className="text-xs font-semibold text-primary">
+                          {job.salaryMin && job.salaryMax
+                            ? `₹${(job.salaryMin / 100000).toFixed(1)} - ${(
+                                job.salaryMax / 100000
+                              ).toFixed(1)} LPA`
+                            : job.salaryMin
+                              ? `From ₹${(job.salaryMin / 100000).toFixed(
+                                  1,
+                                )} LPA`
+                              : job.salaryMax
+                                ? `Up to ₹${(job.salaryMax / 100000).toFixed(
+                                    1,
+                                  )} LPA`
+                                : "Not Disclosed"}
+                        </span>
+
+                        <span className="rounded bg-primary-light px-1.5 py-0.5 text-[10px] font-medium text-primary">
+                          {job.employmentType}
+                        </span>
+                      </div>
+                    </div>
+
+                    <span className="text-base text-text-muted">→</span>
+                  </Link>
+                ))
+              ) : (
+                <p className="py-8 text-center text-sm text-text-muted">
+                  No featured jobs available.
+                </p>
+              )}
             </div>
 
-            <div className="mt-3 flex items-center justify-between rounded-lg bg-primary px-4 py-3 text-white">
+            {/* Bottom CTA */}
+            <Link
+              href="/jobs"
+              className="mt-3 flex items-center justify-between rounded-lg bg-primary px-4 py-3 text-white transition hover:bg-primary-hover"
+            >
               <div>
                 <p className="text-[11px] text-white/80">
                   Ready for your next step?
                 </p>
+
                 <p className="text-sm font-bold">Explore New Opportunities</p>
               </div>
+
               <span className="text-2xl">🚀</span>
-            </div>
+            </Link>
           </div>
         </div>
       </div>
