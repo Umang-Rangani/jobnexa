@@ -88,36 +88,14 @@ export default function RecruiterApplicationsPage() {
 
       <main className="min-h-screen bg-background">
         <section className="space-y-5 px-3 py-5 sm:px-6 lg:px-8">
-          {/* Statistics */}
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {[
-              { title: "Total Applications", value: counts.total },
-              { title: "Pending", value: counts.pending },
-              { title: "Shortlisted", value: counts.shortlisted },
-              { title: "Rejected", value: counts.rejected },
-            ].map((item) => (
-              <div
-                key={item.title}
-                className="rounded-xl border border-border bg-surface p-4"
-              >
-                <p className="text-xs text-text-muted">{item.title}</p>
-
-                <h2 className="mt-2 text-2xl font-bold text-text">
-                  {loading ? "—" : item.value}
-                </h2>
-              </div>
-            ))}
-          </div>
-
           {/* Applications Table */}
           <div className="overflow-hidden rounded-xl border border-border bg-surface">
             {/* Header */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
-              <h2 className="text-sm font-bold text-text">All Applications</h2>
-
-              <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
+              {/* Search + Status Filter */}
+              <div className="flex min-w-0 items-center gap-2">
                 {/* Search */}
-                <div className="relative">
+                <div className="relative min-w-0 flex-1">
                   <Search
                     size={16}
                     className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"
@@ -128,7 +106,7 @@ export default function RecruiterApplicationsPage() {
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Search candidate or job..."
-                    className="w-full rounded-lg border border-border bg-background py-2 pl-9 pr-3 text-xs text-text outline-none focus:border-primary sm:w-146"
+                    className="w-full rounded-lg border border-border bg-background py-2 pl-9 pr-3 text-xs text-text outline-none focus:border-primary sm:w-124"
                   />
                 </div>
 
@@ -136,7 +114,7 @@ export default function RecruiterApplicationsPage() {
                 <select
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
-                  className="rounded-lg border border-border bg-background px-3 py-2 text-xs text-text outline-none focus:border-primary"
+                  className="shrink-0 rounded-lg border border-border bg-background px-3 py-2 text-xs text-text outline-none focus:border-primary"
                 >
                   <option value="all">All Status</option>
                   <option value="pending">Pending</option>
@@ -144,17 +122,42 @@ export default function RecruiterApplicationsPage() {
                   <option value="shortlisted">Shortlisted</option>
                   <option value="rejected">Rejected</option>
                 </select>
+              </div>
+
+              {/* Statistics + Refresh */}
+              <div className="flex shrink-0 items-center gap-3">
+                {/* Statistics */}
+                <div className="flex items-center gap-2">
+                  {[
+                    { title: "Total", value: counts.total },
+                    { title: "Pending", value: counts.pending },
+                    { title: "Shortlisted", value: counts.shortlisted },
+                    { title: "Rejected", value: counts.rejected },
+                  ].map((item) => (
+                    <div
+                      key={item.title}
+                      className="flex items-center gap-3 rounded-lg border border-border bg-surface px-3 py-2"
+                    >
+                      <p className="text-xs text-text-muted">{item.title}</p>
+
+                      <h2 className="text-lg font-bold text-text">
+                        {loading ? "—" : item.value}
+                      </h2>
+                    </div>
+                  ))}
+                </div>
 
                 {/* Refresh */}
                 <button
                   onClick={fetchApplications}
                   disabled={loading}
-                  className="rounded-lg border border-border px-3 py-2 text-xs font-semibold text-text hover:bg-background disabled:opacity-50"
+                  className="shrink-0 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {loading ? "Loading..." : "↻ Refresh"}
                 </button>
               </div>
             </div>
+
 
             {/* Table Content */}
             {loading ? (

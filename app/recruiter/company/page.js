@@ -63,8 +63,8 @@ export default function RecruiterCompanyPage() {
         <main className="min-h-screen bg-background">
           <section className="w-full px-3 py-5 sm:px-6 lg:px-8">
             {/* Edit Button */}
-            <div className=" flex items-center justify-between gap-3">
-              <h1 className="mb-2 text-lg font-bold text-text">
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <h1 className=" text-lg font-bold text-text">
                 Company Information
               </h1>
 

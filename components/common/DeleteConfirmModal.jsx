@@ -3,6 +3,9 @@
 import { AlertTriangle, X } from "lucide-react";
 
 export default function DeleteConfirmModal({
+  confirmText = "Delete",
+  loadingText = "Deleting...",
+  confirmColor = "red",
   isOpen,
   onClose,
   onConfirm,
@@ -12,13 +15,31 @@ export default function DeleteConfirmModal({
 }) {
   if (!isOpen) return null;
 
+  // Confirm Button Theme
+  const colorStyles =
+    confirmColor === "orange"
+      ? "bg-orange-500 hover:bg-orange-600"
+      : confirmColor === "green"
+        ? "bg-green-600 hover:bg-green-700"
+        : "bg-red-600 hover:bg-red-700";
+
+  // Icon Theme
+  const iconStyles =
+    confirmColor === "orange"
+      ? "bg-orange-100 text-orange-600"
+      : confirmColor === "green"
+        ? "bg-green-100 text-green-600"
+        : "bg-red-100 text-red-600";
+
   return (
     <div className="fixed inset-0 z-100 flex items-center justify-center bg-black/50 p-4">
       <div className="w-full max-w-md rounded-xl border border-border bg-surface p-6 shadow-xl">
         {/* Header */}
         <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-red-100 text-red-600">
+            <div
+              className={`flex h-11 w-11 items-center justify-center rounded-full ${iconStyles}`}
+            >
               <AlertTriangle size={22} />
             </div>
 
@@ -29,7 +50,7 @@ export default function DeleteConfirmModal({
             type="button"
             onClick={onClose}
             disabled={loading}
-            className="rounded-lg p-2 text-text-muted hover:bg-background"
+            className="rounded-lg p-2 text-text-muted hover:bg-background disabled:opacity-50"
           >
             <X size={20} />
           </button>
@@ -44,7 +65,7 @@ export default function DeleteConfirmModal({
             type="button"
             onClick={onClose}
             disabled={loading}
-            className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-text hover:bg-background disabled:opacity-50"
+            className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-text hover:bg-background disabled:cursor-not-allowed disabled:opacity-50"
           >
             Cancel
           </button>
@@ -53,9 +74,9 @@ export default function DeleteConfirmModal({
             type="button"
             onClick={onConfirm}
             disabled={loading}
-            className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+            className={`rounded-lg px-4 py-2 text-sm font-medium text-white transition disabled:cursor-not-allowed disabled:opacity-50 ${colorStyles}`}
           >
-            {loading ? "Deleting..." : "Delete"}
+            {loading ? loadingText : confirmText}
           </button>
         </div>
       </div>

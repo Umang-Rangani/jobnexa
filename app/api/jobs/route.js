@@ -1,5 +1,6 @@
 import connectDB from "@/lib/db";
 import Job from "@/models/Job";
+import Company from "@/models/Company";
 
 // GET - Fetch All Approved and Active Jobs
 export async function GET() {

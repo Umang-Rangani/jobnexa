@@ -95,7 +95,7 @@ export default function ApplicationDetailsPage() {
                 type="button"
                 onClick={fetchApplicationDetails}
                 disabled={loading}
-                className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-xs font-semibold text-text transition hover:bg-background disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <RefreshCw
                   size={14}

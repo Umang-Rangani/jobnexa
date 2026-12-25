@@ -100,39 +100,45 @@ export default function ManageJobsPage() {
 
       <main className="min-h-screen bg-background">
         <section className="space-y-5 px-3 py-5 sm:px-6 lg:px-8">
-          {/* Statistics */}
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            {[
-              { title: "Total Jobs", value: counts.total },
-              { title: "Pending", value: counts.pending },
-              { title: "Approved", value: counts.approved },
-              { title: "Rejected", value: counts.rejected },
-              { title: "Closed", value: counts.closed },
-            ].map((item) => (
-              <div
-                key={item.title}
-                className="rounded-xl border border-border bg-surface p-4"
-              >
-                <p className="text-xs text-text-muted">{item.title}</p>
-                <h2 className="mt-2 text-2xl font-bold text-text">
-                  {loading ? "—" : item.value}
-                </h2>
-              </div>
-            ))}
-          </div>
-
           {/* Jobs Table */}
           <div className="overflow-hidden rounded-xl border border-border bg-surface">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
               <h2 className="text-sm font-bold text-text">All Job Postings</h2>
 
-              <button
-                onClick={fetchJobs}
-                disabled={loading}
-                className="rounded-lg border border-border px-3 py-2 text-xs font-semibold text-text hover:bg-background disabled:opacity-50"
-              >
-                {loading ? "Loading..." : "↻ Refresh"}
-              </button>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                {/* Statistics */}
+                <div className="grid flex-1 grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+                  {[
+                    { title: "Total Jobs", value: counts.total },
+                    { title: "Pending", value: counts.pending },
+                    { title: "Approved", value: counts.approved },
+                    { title: "Rejected", value: counts.rejected },
+                    { title: "Closed", value: counts.closed },
+                  ].map((item) => (
+                    <div
+                      key={item.title}
+                      className="flex items-center justify-between gap-2 rounded-lg border border-border bg-surface px-3 py-2"
+                    >
+                      <p className="text-[11px] font-medium text-text-muted">
+                        {item.title}
+                      </p>
+
+                      <h2 className="text-base font-bold text-text">
+                        {loading ? "—" : item.value}
+                      </h2>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Refresh Button */}
+                <button
+                  onClick={fetchJobs}
+                  disabled={loading}
+                  className="shrink-0 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {loading ? "Loading..." : "↻ Refresh"}
+                </button>
+              </div>
             </div>
 
             {loading ? (
