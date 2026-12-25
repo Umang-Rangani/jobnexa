@@ -71,15 +71,24 @@ export default function RecruiterHeader() {
 
   const isEditJobPage = /^\/recruiter\/jobs\/[^/]+\/edit$/.test(pathname);
 
+  const isInterviewPage = pathname.startsWith("/recruiter/interviews");
+
   const activeItem = isEditJobPage
     ? {
         name: "Edit Job",
         subtitle: "Update your job information and requirements.",
       }
-    : menuItems.find((item) => item.href === pathname) ||
-      (/^\/recruiter\/jobs\/[^/]+$/.test(pathname)
-        ? menuItems.find((item) => item.name === "Manage Jobs")
-        : menuItems[0]);
+    : isInterviewPage
+      ? {
+          name: pathname.includes("/schedule")
+            ? "Schedule Interview"
+            : "Interviews",
+          subtitle: "Manage candidate interviews and schedules.",
+        }
+      : menuItems.find((item) => item.href === pathname) ||
+        (/^\/recruiter\/jobs\/[^/]+$/.test(pathname)
+          ? menuItems.find((item) => item.name === "Manage Jobs")
+          : menuItems[0]);
 
   return (
     <>
@@ -118,11 +127,11 @@ export default function RecruiterHeader() {
             const isActive =
               pathname === item.href ||
               (item.name === "Post a Job" &&
-                (pathname === "/recruiter/jobs/create" ||
-                  /^\/recruiter\/jobs\/[^/]+\/edit$/.test(pathname))) ||
+                (pathname === "/recruiter/jobs/create" || isEditJobPage)) ||
               (item.name === "Manage Jobs" &&
                 /^\/recruiter\/jobs\/[^/]+$/.test(pathname) &&
-                pathname !== "/recruiter/jobs/create");
+                pathname !== "/recruiter/jobs/create") ||
+              (item.name === "Interviews" && isInterviewPage);
 
             return (
               <Link
