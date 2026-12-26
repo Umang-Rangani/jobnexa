@@ -17,8 +17,6 @@ export async function POST(request) {
       );
     }
 
-    console.log("Resume Upload Auth User:", user);
-
     // 2. Check candidate role
     if (user.role !== "candidate") {
       return NextResponse.json(
@@ -64,7 +62,8 @@ export async function POST(request) {
         {
           folder: "jobnexa/candidate-resumes",
           public_id: `candidate-${user.id}-${randomUUID()}`,
-          resource_type: "raw",
+          resource_type: "image",
+          format: "pdf",
         },
         (error, result) => {
           if (error) reject(error);

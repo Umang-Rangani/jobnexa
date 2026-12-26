@@ -7,33 +7,46 @@ import { getAuthUser } from "@/lib/auth";
 // GET - Candidate Dashboard Data
 export async function GET() {
   try {
+    // 1. Check Authentication
     const user = await getAuthUser();
 
     if (!user) {
       return Response.json(
-        { message: "Unauthorized. Please login." },
+        {
+          success: false,
+          message: "Unauthorized. Please login.",
+        },
         { status: 401 },
       );
     }
 
+    // 2. Check Candidate Role
     if (user.role !== "candidate") {
       return Response.json(
-        { message: "Access denied. Candidate only." },
+        {
+          success: false,
+          message: "Access denied. Candidate only.",
+        },
         { status: 403 },
       );
     }
 
     await connectDB();
 
-    // Total Applications
+    // 3. Total Applications
     const totalApplications = await Application.countDocuments({
       candidate: user.id,
     });
 
-    // Application Status Counts
+    // 4. Application Status Counts
     const pending = await Application.countDocuments({
       candidate: user.id,
       status: "pending",
+    });
+
+    const reviewed = await Application.countDocuments({
+      candidate: user.id,
+      status: "reviewed",
     });
 
     const shortlisted = await Application.countDocuments({
@@ -46,7 +59,7 @@ export async function GET() {
       status: "rejected",
     });
 
-    // Recent 5 Applications
+    // 5. Recent 5 Applications
     const recentApplications = await Application.find({
       candidate: user.id,
     })
@@ -64,18 +77,23 @@ export async function GET() {
       .limit(5)
       .lean();
 
+    // 6. Response
     return Response.json(
       {
         success: true,
+
         user: {
           name: user.name,
         },
+
         stats: {
           totalApplications,
           pending,
+          reviewed,
           shortlisted,
           rejected,
         },
+
         recentApplications,
       },
       { status: 200 },
@@ -84,7 +102,10 @@ export async function GET() {
     console.error("Candidate Dashboard Error:", error);
 
     return Response.json(
-      { message: "Failed to load dashboard data." },
+      {
+        success: false,
+        message: "Failed to load dashboard data.",
+      },
       { status: 500 },
     );
   }

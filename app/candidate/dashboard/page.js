@@ -18,6 +18,8 @@ import {
   Bookmark,
   ArrowRight,
   UserRound,
+  Clock1,
+  Eye,
 } from "lucide-react";
 
 export default function CandidateDashboard() {
@@ -77,18 +79,25 @@ export default function CandidateDashboard() {
       color: "bg-blue-100 text-blue-600",
     },
     {
+      title: "Pending",
+      value: dashboardStats.pending ?? 0,
+      icon: Clock1,
+      description: "Awaiting review",
+      color: "bg-yellow-100 text-yellow-600",
+    },
+    {
+      title: "Reviewed",
+      value: dashboardStats.reviewed ?? 0,
+      icon: Eye,
+      description: "Applications reviewed",
+      color: "bg-purple-100 text-purple-600",
+    },
+    {
       title: "Shortlisted",
       value: dashboardStats.shortlisted ?? 0,
       icon: CheckCircle,
       description: "Applications shortlisted",
       color: "bg-green-100 text-green-600",
-    },
-    {
-      title: "Pending",
-      value: dashboardStats.pending ?? 0,
-      icon: Clock,
-      description: "Awaiting review",
-      color: "bg-yellow-100 text-yellow-600",
     },
     {
       title: "Rejected",
@@ -173,34 +182,34 @@ export default function CandidateDashboard() {
                   </span>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
                   {stats.map((stat) => {
                     const Icon = stat.icon;
 
                     return (
                       <div
                         key={stat.title}
-                        className="rounded-lg border border-border bg-surface p-4 shadow-sm transition hover:shadow-md"
+                        className="flex items-center justify-between gap-2 rounded-lg border border-border bg-surface px-3 py-4 shadow-sm transition hover:shadow-md"
                       >
-                        <div className="flex items-center justify-between">
-                          <p className="text-xs font-medium text-text-muted">
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-medium text-text-muted">
                             {stat.title}
                           </p>
 
-                          <span
-                            className={`flex h-9 w-9 items-center justify-center rounded-lg ${stat.color}`}
-                          >
-                            <Icon size={19} />
-                          </span>
+                          <h3 className="mt-1 text-2xl font-bold text-text">
+                            {stat.value}
+                          </h3>
+
+                          <p className="mt-1 text-[10px] text-text-muted">
+                            {stat.description}
+                          </p>
                         </div>
 
-                        <h3 className="mt-3 text-2xl font-bold text-text">
-                          {stat.value}
-                        </h3>
-
-                        <p className="mt-1 text-[11px] text-text-muted">
-                          {stat.description}
-                        </p>
+                        <span
+                          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${stat.color}`}
+                        >
+                          <Icon size={20} />
+                        </span>
                       </div>
                     );
                   })}

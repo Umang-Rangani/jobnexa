@@ -2,36 +2,39 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import axiosInstance from "@/lib/axios";
 import { toast } from "sonner";
 import {
   Eye,
   EyeOff,
-  BriefcaseBusiness,
+  Sparkles,
+  Upload,
+  X,
   UserRound,
   CheckCircle2,
-  Sparkles,
+  ArrowLeft,
 } from "lucide-react";
 
 export default function RegisterPage() {
-  const [userType, setUserType] = useState("candidate");
+  const router = useRouter();
+
+  const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
 
   const [formData, setFormData] = useState({
     name: "",
     email: "",
-    companyName: "",
-    designation: "",
+    profileImage: null,
     password: "",
     confirmPassword: "",
     terms: false,
   });
 
+  const [previewImage, setPreviewImage] = useState("");
   const [errors, setErrors] = useState({});
 
-  // Input Change Handler
   const handleChange = (e) => {
     const { name, value, checked, type } = e.target;
 
@@ -46,7 +49,58 @@ export default function RegisterPage() {
     }));
   };
 
-  // Validation
+  const handleImageChange = (e) => {
+    const file = e.target.files?.[0];
+
+    if (!file) return;
+
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+
+    if (!allowedTypes.includes(file.type)) {
+      toast.error("Only JPG, PNG and WEBP images are allowed.");
+      e.target.value = "";
+      return;
+    }
+
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error("Profile image must be less than 2 MB.");
+      e.target.value = "";
+      return;
+    }
+
+    setFormData((prev) => ({
+      ...prev,
+      profileImage: file,
+    }));
+
+    setPreviewImage(URL.createObjectURL(file));
+
+    setErrors((prev) => ({
+      ...prev,
+      profileImage: "",
+    }));
+  };
+
+  const removeImage = () => {
+    setFormData((prev) => ({
+      ...prev,
+      profileImage: null,
+    }));
+
+    setPreviewImage("");
+
+    const imageInput = document.getElementById("profileImage");
+
+    if (imageInput) {
+      imageInput.value = "";
+    }
+  };
+
+  const inputClass = (field) =>
+    `h-10 w-full rounded-lg border ${
+      errors[field] ? "border-red-500" : "border-border"
+    } bg-background px-3 text-xs text-text outline-none transition placeholder:text-text-muted/60 focus:border-primary focus:ring-2 focus:ring-primary/10`;
+
   const validateForm = () => {
     const newErrors = {};
 
@@ -62,26 +116,10 @@ export default function RegisterPage() {
       newErrors.email = "Enter a valid email address.";
     }
 
-    if (userType === "recruiter") {
-      if (!formData.companyName.trim()) {
-        newErrors.companyName = "Company name is required.";
-      }
-
-      if (!formData.designation.trim()) {
-        newErrors.designation = "Designation is required.";
-      }
-    }
-
     if (!formData.password) {
       newErrors.password = "Password is required.";
     } else if (formData.password.length < 8) {
       newErrors.password = "Minimum 8 characters required.";
-    } else if (!/[A-Z]/.test(formData.password)) {
-      newErrors.password = "Include one uppercase letter.";
-    } else if (!/[a-z]/.test(formData.password)) {
-      newErrors.password = "Include one lowercase letter.";
-    } else if (!/[0-9]/.test(formData.password)) {
-      newErrors.password = "Include one number.";
     }
 
     if (!formData.confirmPassword) {
@@ -97,14 +135,13 @@ export default function RegisterPage() {
     setErrors(newErrors);
 
     if (Object.keys(newErrors).length > 0) {
-      toast.error("Please fix the errors in the form.");
+      toast.error("Please complete all required fields correctly.");
       return false;
     }
 
     return true;
   };
 
-  // Submit Handler
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -115,30 +152,14 @@ export default function RegisterPage() {
 
       const response = await axiosInstance.post("/auth/register", {
         name: formData.name.trim(),
-        email: formData.email.trim(),
+        email: formData.email.trim().toLowerCase(),
         password: formData.password,
-        userType,
-        ...(userType === "recruiter" && {
-          companyName: formData.companyName.trim(),
-          designation: formData.designation.trim(),
-        }),
+        userType: "candidate",
       });
 
       toast.success(response.data.message || "Account created successfully!");
 
-      console.log("Registered User:", response.data.user);
-
-      setFormData({
-        name: "",
-        email: "",
-        companyName: "",
-        designation: "",
-        password: "",
-        confirmPassword: "",
-        terms: false,
-      });
-
-      setErrors({});
+      router.push("/candidate/dashboard");
     } catch (error) {
       toast.error(
         error.response?.data?.message ||
@@ -149,296 +170,266 @@ export default function RegisterPage() {
     }
   };
 
-  // Common Input Styling
-  const inputClass = (field) =>
-    `h-9 w-full rounded-lg border ${
-      errors[field] ? "border-red-500" : "border-border"
-    } bg-background px-3 text-xs text-text outline-none transition placeholder:text-text-muted/60 focus:border-primary focus:ring-2 focus:ring-primary/10`;
-
-  // Reusable Field
-  const Field = ({ label, name, type = "text", placeholder, autoComplete }) => (
-    <div className="min-w-0">
-      <label
-        htmlFor={name}
-        className="mb-1.5 block text-[11px] font-semibold text-text"
-      >
-        {label}
-      </label>
-
-      <input
-        id={name}
-        name={name}
-        type={type}
-        placeholder={placeholder}
-        value={formData[name]}
-        onChange={handleChange}
-        autoComplete={autoComplete}
-        aria-invalid={!!errors[name]}
-        className={inputClass(name)}
-      />
-
-      {errors[name] && (
-        <p className="mt-1 text-[10px] text-red-500">{errors[name]}</p>
-      )}
-    </div>
-  );
-
   return (
-    <main className="flex min-h-[100svh] items-center justify-center bg-background px-3 py-4 sm:px-5">
-      <div className="grid w-full max-w-6xl overflow-hidden rounded-2xl border border-border bg-surface shadow-lg lg:grid-cols-[0.7fr_1.3fr]">
-        {/* Left Welcome Panel */}
-        <div className="relative hidden flex-col justify-between overflow-hidden bg-primary p-7 text-white lg:flex">
-          <div className="relative z-10">
-            <Link href="/" className="inline-flex items-center gap-2">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-xl font-extrabold text-primary">
+    <main className="flex h-svh items-center justify-center overflow-hidden bg-background px-3 py-3 sm:px-5">
+      <div className="grid h-full max-h-[650px] w-full max-w-4xl overflow-hidden rounded-2xl border border-border bg-surface shadow-lg lg:grid-cols-[0.8fr_1.2fr]">
+        {/* LEFT PROFILE SECTION */}
+        <div className="relative flex flex-col items-center justify-center overflow-hidden bg-primary px-5 py-5 text-white sm:px-8">
+          <div className="absolute -bottom-20 -left-16 h-56 w-56 rounded-full border-[35px] border-white/10" />
+          <div className="absolute -right-16 -top-16 h-52 w-52 rounded-full bg-white/10 blur-3xl" />
+
+          <div className="relative z-10 w-full text-center">
+            <Link href="/" className="mb-8 inline-flex items-center gap-2">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-lg font-extrabold text-primary">
                 J
               </span>
-              <span className="text-xl font-bold">JobNexa</span>
+              <span className="text-lg font-bold">JobNexa</span>
             </Link>
 
-            <div className="mt-16">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[11px] font-medium">
-                <Sparkles size={13} />
-                Welcome to JobNexa
-              </span>
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-widest text-white/70">
+                Your Profile
+              </p>
 
-              <h1 className="mt-5 text-3xl font-bold leading-tight">
-                Your Career.
-                <br />
-                Your Future.
-                <br />
-                Your Journey.
+              <h1 className="mt-2 text-xl font-bold sm:text-2xl">
+                Add Your Photo
               </h1>
 
-              <p className="mt-4 text-sm leading-6 text-white/75">
-                Create your account and connect with exciting career
-                opportunities and talented professionals.
+              <p className="mx-auto mt-2 max-w-[240px] text-xs leading-5 text-white/75">
+                Upload your profile image to create a professional identity on
+                JobNexa.
               </p>
             </div>
 
-            <div className="mt-9 space-y-4">
-              {[
-                "Discover exciting job opportunities",
-                "Connect with leading companies",
-                "Build your professional journey",
-              ].map((item) => (
-                <div key={item} className="flex items-center gap-2.5">
-                  <CheckCircle2 size={17} className="shrink-0 text-white/90" />
-                  <span className="text-xs text-white/85">{item}</span>
-                </div>
-              ))}
+            {/* IMAGE PREVIEW */}
+            <div className="relative mx-auto mt-7 h-36 w-36 sm:h-40 sm:w-40">
+              <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-full border-4 border-white/30 bg-white/15 shadow-xl">
+                {previewImage ? (
+                  <img
+                    src={previewImage}
+                    alt="Profile preview"
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <UserRound
+                    size={65}
+                    strokeWidth={1.2}
+                    className="text-white/80"
+                  />
+                )}
+              </div>
+
+              {previewImage && (
+                <button
+                  type="button"
+                  onClick={removeImage}
+                  className="absolute bottom-1 right-1 flex h-10 w-10 items-center justify-center rounded-full border-2 border-primary bg-white text-red-500 shadow-md transition hover:bg-red-50"
+                  aria-label="Remove profile image"
+                >
+                  <X size={15} />
+                </button>
+              )}
+
+              {/* <label
+                htmlFor="profileImage"
+                className="absolute bottom-1 right-1 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border-2 border-primary bg-white text-primary shadow-md transition hover:scale-105"
+              >
+                <Upload size={17} />
+              </label> */}
+            </div>
+
+            {/* IMAGE UPLOAD */}
+            <div className="mt-5">
+              <label
+                htmlFor="profileImage"
+                className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-white/30 bg-white/10 px-4 text-xs font-semibold text-white transition hover:bg-white/20"
+              >
+                <Upload size={14} />
+                {previewImage ? "Change Photo" : "Upload Photo"}
+              </label>
+
+              <input
+                id="profileImage"
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                onChange={handleImageChange}
+                className="hidden"
+              />
+
+              <p className="mt-2 text-[10px] text-white/65">
+                JPG, PNG or WEBP · Maximum 2 MB
+              </p>
+
+              {formData.profileImage && (
+                <p className="mx-auto mt-1 max-w-[220px] truncate text-[10px] text-white/80">
+                  {formData.profileImage.name}
+                </p>
+              )}
+            </div>
+
+            <div className="mt-8 border-t border-white/20 pt-5">
+              <div className="flex items-center justify-center gap-2 text-xs font-semibold">
+                <CheckCircle2 size={15} />
+                Build Your Professional Identity
+              </div>
+
+              <p className="mt-2 text-[10px] text-white/65">
+                Your career journey starts here.
+              </p>
             </div>
           </div>
-
-          <div className="relative z-10 border-t border-white/20 pt-5">
-            <p className="text-sm font-semibold">
-              One Platform. Endless Opportunities.
-            </p>
-            <p className="mt-1 text-xs text-white/65">
-              Find jobs, discover talent and grow together.
-            </p>
-          </div>
-
-          <div className="absolute -bottom-24 -right-20 h-72 w-72 rounded-full border-[40px] border-white/10" />
-          <div className="absolute -right-12 top-24 h-44 w-44 rounded-full bg-white/10 blur-3xl" />
         </div>
 
-        {/* Registration Form */}
-        <div className="p-4 sm:p-6 lg:p-7">
-          {/* Mobile Logo */}
-          <div className="mb-4 lg:hidden">
-            <Link href="/" className="inline-flex items-center gap-2">
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-lg font-extrabold text-white">
-                J
-              </span>
-              <span className="text-lg font-bold text-text">JobNexa</span>
-            </Link>
-          </div>
-
-          {/* Heading */}
+        {/* RIGHT REGISTRATION FORM */}
+        <div className="flex min-h-0 flex-col justify-center overflow-y-auto px-5 py-5 sm:px-8 lg:px-9">
+          {/* HEADING */}
           <div>
             <p className="text-[10px] font-bold uppercase tracking-wider text-primary">
-              Get Started Today
+              Candidate Registration
             </p>
 
-            <h2 className="mt-1 text-xl font-bold text-text sm:text-2xl">
+            <h2 className="mt-1 text-2xl font-bold text-text">
               Create Your Account
             </h2>
 
             <p className="mt-1 text-xs text-text-muted">
-              Join JobNexa and start your journey.
+              Enter your details to join JobNexa.
             </p>
           </div>
 
-          {/* Account Type */}
-          <div className="mt-4">
-            <label className="mb-2 block text-[11px] font-semibold text-text">
-              Register As
-            </label>
-
-            <div className="grid grid-cols-2 gap-2 rounded-xl bg-background p-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setUserType("candidate");
-                  setErrors({});
-                }}
-                className={`flex h-9 items-center justify-center gap-2 rounded-lg text-xs font-semibold transition ${
-                  userType === "candidate"
-                    ? "bg-primary text-white shadow-sm"
-                    : "text-text-muted hover:text-text"
-                }`}
+          <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-3.5">
+            {/* FULL NAME */}
+            <div>
+              <label
+                htmlFor="name"
+                className="mb-1.5 block text-xs font-semibold text-text"
               >
-                <UserRound size={15} />
-                Candidate
-              </button>
+                Full Name <span className="text-red-500">*</span>
+              </label>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setUserType("recruiter");
-                  setErrors({});
-                }}
-                className={`flex h-9 items-center justify-center gap-2 rounded-lg text-xs font-semibold transition ${
-                  userType === "recruiter"
-                    ? "bg-primary text-white shadow-sm"
-                    : "text-text-muted hover:text-text"
-                }`}
-              >
-                <BriefcaseBusiness size={15} />
-                Recruiter
-              </button>
-            </div>
-          </div>
-
-          {/* Form */}
-          <form onSubmit={handleSubmit} noValidate className="mt-4">
-            <div className="grid grid-cols-1 gap-x-3 gap-y-3 sm:grid-cols-2">
-              <Field
-                label="Full Name"
+              <input
+                id="name"
                 name="name"
+                type="text"
                 placeholder="Enter your full name"
+                value={formData.name}
+                onChange={handleChange}
                 autoComplete="name"
+                className={inputClass("name")}
               />
 
-              <Field
-                label={
-                  userType === "recruiter" ? "Work Email" : "Email Address"
-                }
+              {errors.name && (
+                <p className="mt-1 text-[10px] text-red-500">{errors.name}</p>
+              )}
+            </div>
+
+            {/* EMAIL */}
+            <div>
+              <label
+                htmlFor="email"
+                className="mb-1.5 block text-xs font-semibold text-text"
+              >
+                Email Address <span className="text-red-500">*</span>
+              </label>
+
+              <input
+                id="email"
                 name="email"
                 type="email"
                 placeholder="you@example.com"
+                value={formData.email}
+                onChange={handleChange}
                 autoComplete="email"
+                className={inputClass("email")}
               />
 
-              {/* Recruiter Fields */}
-              {userType === "recruiter" && (
-                <>
-                  <Field
-                    label="Company Name"
-                    name="companyName"
-                    placeholder="Enter company name"
-                  />
-
-                  <Field
-                    label="Your Designation"
-                    name="designation"
-                    placeholder="e.g. HR Manager"
-                  />
-                </>
+              {errors.email && (
+                <p className="mt-1 text-[10px] text-red-500">{errors.email}</p>
               )}
-
-              {/* Password */}
-              <div>
-                <label
-                  htmlFor="password"
-                  className="mb-1.5 block text-[11px] font-semibold text-text"
-                >
-                  Password
-                </label>
-
-                <div className="relative">
-                  <input
-                    id="password"
-                    name="password"
-                    type={showPassword ? "text" : "password"}
-                    placeholder="Minimum 8 characters"
-                    value={formData.password}
-                    onChange={handleChange}
-                    autoComplete="new-password"
-                    aria-invalid={!!errors.password}
-                    className={`${inputClass("password")} pr-10`}
-                  />
-
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    aria-label={
-                      showPassword ? "Hide password" : "Show password"
-                    }
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-text-muted transition hover:text-primary"
-                  >
-                    {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
-                  </button>
-                </div>
-
-                {errors.password && (
-                  <p className="mt-1 text-[10px] text-red-500">
-                    {errors.password}
-                  </p>
-                )}
-              </div>
-
-              {/* Confirm Password */}
-              <div>
-                <label
-                  htmlFor="confirmPassword"
-                  className="mb-1.5 block text-[11px] font-semibold text-text"
-                >
-                  Confirm Password
-                </label>
-
-                <div className="relative">
-                  <input
-                    id="confirmPassword"
-                    name="confirmPassword"
-                    type={showConfirmPassword ? "text" : "password"}
-                    placeholder="Re-enter your password"
-                    value={formData.confirmPassword}
-                    onChange={handleChange}
-                    autoComplete="new-password"
-                    aria-invalid={!!errors.confirmPassword}
-                    className={`${inputClass("confirmPassword")} pr-10`}
-                  />
-
-                  <button
-                    type="button"
-                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    aria-label={
-                      showConfirmPassword
-                        ? "Hide confirm password"
-                        : "Show confirm password"
-                    }
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-text-muted transition hover:text-primary"
-                  >
-                    {showConfirmPassword ? (
-                      <EyeOff size={15} />
-                    ) : (
-                      <Eye size={15} />
-                    )}
-                  </button>
-                </div>
-
-                {errors.confirmPassword && (
-                  <p className="mt-1 text-[10px] text-red-500">
-                    {errors.confirmPassword}
-                  </p>
-                )}
-              </div>
             </div>
 
-            {/* Terms */}
-            <div className="mt-3">
+            {/* PASSWORD */}
+            <div>
+              <label
+                htmlFor="password"
+                className="mb-1.5 block text-xs font-semibold text-text"
+              >
+                Password <span className="text-red-500">*</span>
+              </label>
+
+              <div className="relative">
+                <input
+                  id="password"
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  placeholder="Minimum 8 characters"
+                  value={formData.password}
+                  onChange={handleChange}
+                  autoComplete="new-password"
+                  className={`${inputClass("password")} pr-10`}
+                />
+
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-primary"
+                  aria-label="Toggle password visibility"
+                >
+                  {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                </button>
+              </div>
+
+              {errors.password && (
+                <p className="mt-1 text-[10px] text-red-500">
+                  {errors.password}
+                </p>
+              )}
+            </div>
+
+            {/* CONFIRM PASSWORD */}
+            <div>
+              <label
+                htmlFor="confirmPassword"
+                className="mb-1.5 block text-xs font-semibold text-text"
+              >
+                Confirm Password <span className="text-red-500">*</span>
+              </label>
+
+              <div className="relative">
+                <input
+                  id="confirmPassword"
+                  name="confirmPassword"
+                  type={showConfirmPassword ? "text" : "password"}
+                  placeholder="Re-enter your password"
+                  value={formData.confirmPassword}
+                  onChange={handleChange}
+                  autoComplete="new-password"
+                  className={`${inputClass("confirmPassword")} pr-10`}
+                />
+
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-primary"
+                  aria-label="Toggle confirm password visibility"
+                >
+                  {showConfirmPassword ? (
+                    <EyeOff size={15} />
+                  ) : (
+                    <Eye size={15} />
+                  )}
+                </button>
+              </div>
+
+              {errors.confirmPassword && (
+                <p className="mt-1 text-[10px] text-red-500">
+                  {errors.confirmPassword}
+                </p>
+              )}
+            </div>
+
+            {/* TERMS */}
+            <div>
               <label className="flex cursor-pointer items-start gap-2">
                 <input
                   type="checkbox"
@@ -471,18 +462,18 @@ export default function RegisterPage() {
               )}
             </div>
 
-            {/* Submit */}
+            {/* REGISTER BUTTON */}
             <button
               type="submit"
               disabled={loading}
-              className="mt-4 flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-primary text-xs font-bold text-white shadow-sm transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-primary px-5 text-xs font-bold text-white shadow-sm transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading ? "Creating Account..." : "Create Account"}
               {!loading && <Sparkles size={14} />}
             </button>
           </form>
 
-          {/* Login */}
+          {/* LOGIN LINK */}
           <p className="mt-4 text-center text-xs text-text-muted">
             Already have an account?{" "}
             <Link
@@ -491,6 +482,10 @@ export default function RegisterPage() {
             >
               Sign In
             </Link>
+          </p>
+
+          <p className="mt-2 text-center text-[10px] text-text-muted">
+            Your information is safe and secure with JobNexa.
           </p>
         </div>
       </div>

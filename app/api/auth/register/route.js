@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
 
 import connectDB from "@/lib/db";
 import User from "@/models/User";
@@ -10,10 +11,10 @@ export async function POST(request) {
 
     const body = await request.json();
 
-    const { name, email, password, userType, companyName, designation } = body;
+    const { name, email, password, userType } = body;
 
-    // Required Fields Validation
-    if (!name || !email || !password) {
+    // 1. Required Fields Validation
+    if (!name?.trim() || !email?.trim() || !password) {
       return NextResponse.json(
         {
           success: false,
@@ -23,10 +24,11 @@ export async function POST(request) {
       );
     }
 
-    // Email Validation
+    // 2. Email Validation
+    const normalizedEmail = email.trim().toLowerCase();
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-    if (!emailRegex.test(email)) {
+    if (!emailRegex.test(normalizedEmail)) {
       return NextResponse.json(
         {
           success: false,
@@ -36,7 +38,7 @@ export async function POST(request) {
       );
     }
 
-    // Password Validation
+    // 3. Password Validation
     if (password.length < 8) {
       return NextResponse.json(
         {
@@ -47,33 +49,20 @@ export async function POST(request) {
       );
     }
 
-    // Role Validation
-    const role = userType || "candidate";
-
-    if (!["candidate", "recruiter"].includes(role)) {
+    // 4. Candidate Only Registration
+    if (userType && userType !== "candidate") {
       return NextResponse.json(
         {
           success: false,
-          message: "Invalid user role.",
+          message: "Invalid registration role.",
         },
         { status: 400 },
       );
     }
 
-    // Recruiter Validation
-    if (role === "recruiter" && (!companyName || !designation)) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Company name and designation are required.",
-        },
-        { status: 400 },
-      );
-    }
-
-    // Check Existing User
+    // 5. Check Existing User
     const existingUser = await User.findOne({
-      email: email.toLowerCase().trim(),
+      email: normalizedEmail,
     });
 
     if (existingUser) {
@@ -86,32 +75,57 @@ export async function POST(request) {
       );
     }
 
-    // Hash Password
+    // 6. Hash Password
     const hashedPassword = await bcrypt.hash(password, 12);
 
-    // Create User
+    // 7. Create Candidate User
     const user = await User.create({
-      name,
-      email,
+      name: name.trim(),
+      email: normalizedEmail,
       password: hashedPassword,
-      role,
+      role: "candidate",
     });
 
-    return NextResponse.json(
+    // 8. Generate JWT Token
+    const token = jwt.sign(
+      {
+        userId: user._id.toString(),
+        role: user.role,
+      },
+      process.env.JWT_SECRET,
+      {
+        expiresIn: "7d",
+      },
+    );
+
+    // 9. Create Response
+    const response = NextResponse.json(
       {
         success: true,
-        message: "Registration successful!",
+        message: "Candidate registration successful!",
         user: {
           id: user._id,
           name: user.name,
           email: user.email,
           role: user.role,
+          profileImage: user.profileImage,
         },
       },
       { status: 201 },
     );
+
+    // 10. Store JWT in HTTP-only Cookie
+    response.cookies.set("token", token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: 7 * 24 * 60 * 60,
+    });
+
+    return response;
   } catch (error) {
-    console.error("Registration Error:", error);
+    console.error("Candidate Registration Error:", error);
 
     return NextResponse.json(
       {

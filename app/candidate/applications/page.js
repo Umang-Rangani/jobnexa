@@ -90,20 +90,51 @@ export default function CandidateApplicationsPage() {
 
       <main className="min-h-screen bg-background">
         <section className="w-full px-3 py-5 sm:px-6 lg:px-8">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h1 className="text-lg font-bold text-text">My Applications</h1>
-              {/* <p className="mt-1 text-xs text-text-muted">
-                Track and manage your job applications.
-              </p> */}
-            </div>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
+            <h1 className="text-lg font-bold text-text">My Applications</h1>
 
-            <Link
-              href="/jobs"
-              className="rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-white transition hover:bg-primary-hover"
-            >
-              Find More Jobs
-            </Link>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              {[
+                { label: "Total", value: applications.length },
+                {
+                  label: "Pending",
+                  value: applications.filter(
+                    (item) => item.status === "pending",
+                  ).length,
+                },
+                {
+                  label: "Shortlisted",
+                  value: applications.filter(
+                    (item) => item.status === "shortlisted",
+                  ).length,
+                },
+                {
+                  label: "Rejected",
+                  value: applications.filter(
+                    (item) => item.status === "rejected",
+                  ).length,
+                },
+              ].map((item) => (
+                <div
+                  key={item.label}
+                  className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-4 py-2"
+                >
+                  <span className="text-xs font-semibold text-text-muted">
+                    {item.label}
+                  </span>
+                  <span className="text-sm font-bold text-text">
+                    {item.value}
+                  </span>
+                </div>
+              ))}
+
+              <Link
+                href="/jobs"
+                className="inline-flex items-center rounded-lg border border-primary bg-primary px-4 py-2 text-xs font-semibold text-white transition hover:bg-primary-hover"
+              >
+                Find More Jobs
+              </Link>
+            </div>
           </div>
 
           <Breadcrumb
@@ -113,36 +144,6 @@ export default function CandidateApplicationsPage() {
               { label: "Applications" },
             ]}
           />
-
-          <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {[
-              { label: "Total", value: applications.length },
-              {
-                label: "Pending",
-                value: applications.filter((item) => item.status === "pending")
-                  .length,
-              },
-              {
-                label: "Shortlisted",
-                value: applications.filter(
-                  (item) => item.status === "shortlisted",
-                ).length,
-              },
-              {
-                label: "Rejected",
-                value: applications.filter((item) => item.status === "rejected")
-                  .length,
-              },
-            ].map((item) => (
-              <div
-                key={item.label}
-                className="rounded-xl border border-border bg-surface p-4"
-              >
-                <p className="text-xs text-text-muted">{item.label}</p>
-                <p className="mt-1 text-xl font-bold text-text">{item.value}</p>
-              </div>
-            ))}
-          </div>
 
           <div className="mb-4 flex flex-wrap items-center gap-2">
             {["all", "pending", "reviewed", "shortlisted", "rejected"].map(

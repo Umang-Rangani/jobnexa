@@ -4,13 +4,10 @@ import connectDB from "@/lib/db";
 import { getAuthUser } from "@/lib/auth";
 
 import Interview from "@/models/Interview";
-import Job from "@/models/Job";
-import Application from "@/models/Application";
-import Company from "@/models/Company";
 
 export async function GET() {
   try {
-    // 1. Authentication
+    // Authentication
     const user = await getAuthUser();
 
     if (!user) {
@@ -22,14 +19,17 @@ export async function GET() {
 
     if (user.role !== "candidate") {
       return NextResponse.json(
-        { success: false, message: "Only candidates can access interviews." },
+        {
+          success: false,
+          message: "Only candidates can access interviews.",
+        },
         { status: 403 },
       );
     }
 
     await connectDB();
 
-    // 2. Fetch candidate interviews
+    // Fetch Candidate Interviews
     const interviews = await Interview.find({
       candidate: user.id,
     })
@@ -47,6 +47,9 @@ export async function GET() {
     return NextResponse.json({
       success: true,
       count: interviews.length,
+      user: {
+        name: user.name,
+      },
       interviews,
     });
   } catch (error) {

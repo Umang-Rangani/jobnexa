@@ -100,7 +100,7 @@ export default function CandidateSavedJobsPage() {
 
       <main className="min-h-screen bg-background">
         <section className="w-full px-3 py-5 sm:px-6 lg:px-8">
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
+          <div className=" flex flex-wrap items-center justify-between gap-3">
             <h1 className="text-lg font-bold text-text">Saved Jobs</h1>
 
             <div className="flex flex-wrap items-center gap-2">

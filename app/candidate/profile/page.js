@@ -229,7 +229,7 @@ export default function CandidateProfilePage() {
 
                           {profile?.resume ? (
                             <a
-                              href={profile.resume}
+                              href="/api/candidate/profile/resume"
                               target="_blank"
                               rel="noopener noreferrer"
                               className="mt-1 block text-xs font-semibold text-primary hover:underline"
