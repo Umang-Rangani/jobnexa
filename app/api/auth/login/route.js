@@ -82,13 +82,13 @@ export async function POST(request) {
       {
         userId: user._id.toString(),
         role: user.role,
+        tokenVersion: user.tokenVersion,
       },
       process.env.JWT_SECRET,
       {
         expiresIn: "7d",
       },
     );
-
     // 6. Create response
     const response = NextResponse.json(
       {

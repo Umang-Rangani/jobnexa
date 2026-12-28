@@ -19,17 +19,25 @@ export default function DeleteConfirmModal({
   const colorStyles =
     confirmColor === "orange"
       ? "bg-orange-500 hover:bg-orange-600"
-      : confirmColor === "green"
-        ? "bg-green-600 hover:bg-green-700"
-        : "bg-red-600 hover:bg-red-700";
+      : confirmColor === "amber"
+        ? "bg-amber-500 hover:bg-amber-600"
+        : confirmColor === "darkRed"
+          ? "bg-red-800 hover:bg-red-900"
+          : confirmColor === "green"
+            ? "bg-green-600 hover:bg-green-700"
+            : "bg-red-600 hover:bg-red-700";
 
   // Icon Theme
   const iconStyles =
     confirmColor === "orange"
       ? "bg-orange-100 text-orange-600"
-      : confirmColor === "green"
-        ? "bg-green-100 text-green-600"
-        : "bg-red-100 text-red-600";
+      : confirmColor === "amber"
+        ? "bg-amber-100 text-amber-700"
+        : confirmColor === "darkRed"
+          ? "bg-red-100 text-red-800"
+          : confirmColor === "green"
+            ? "bg-green-100 text-green-600"
+            : "bg-red-100 text-red-600";
 
   return (
     <div className="fixed inset-0 z-100 flex items-center justify-center bg-black/50 p-4">

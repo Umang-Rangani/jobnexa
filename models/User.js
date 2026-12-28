@@ -33,6 +33,11 @@ const userSchema = new mongoose.Schema(
       default: true,
     },
 
+    tokenVersion: {
+      type: Number,
+      default: 0,
+    },
+
     isEmailVerified: {
       type: Boolean,
       default: false,
@@ -42,12 +47,86 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: "",
     },
+
+    // Password Reset OTP
+    passwordResetOTPHash: {
+      type: String,
+      default: null,
+      select: false,
+    },
+
+    // Notification Preferences
+    notificationPreferences: {
+      applicationUpdates: {
+        type: Boolean,
+        default: true,
+      },
+      interviewAlerts: {
+        type: Boolean,
+        default: true,
+      },
+      jobRecommendations: {
+        type: Boolean,
+        default: true,
+      },
+      emailNotifications: {
+        type: Boolean,
+        default: true,
+      },
+    },
+
+    // Privacy Settings
+    privacySettings: {
+      profileVisibility: {
+        type: Boolean,
+        default: true,
+      },
+      resumeVisibility: {
+        type: Boolean,
+        default: true,
+      },
+      recruiterContact: {
+        type: Boolean,
+        default: true,
+      },
+    },
+
+    passwordResetOTPExpires: {
+      type: Date,
+      default: null,
+      select: false,
+    },
+
+    passwordResetOTPAttempts: {
+      type: Number,
+      default: 0,
+      select: false,
+    },
+
+    passwordResetOTPLastSentAt: {
+      type: Date,
+      default: null,
+      select: false,
+    },
+
+    passwordResetVerifiedTokenHash: {
+      type: String,
+      default: null,
+      select: false,
+    },
+
+    passwordResetVerifiedTokenExpires: {
+      type: Date,
+      default: null,
+      select: false,
+    },
   },
   {
     timestamps: true,
   },
 );
 
-const User = mongoose.models.UserJobnexa || mongoose.model("UserJobnexa", userSchema);
+const User =
+  mongoose.models.UserJobnexa || mongoose.model("UserJobnexa", userSchema);
 
 export default User;

@@ -30,6 +30,11 @@ const menuItems = [
     subtitle: "View your upcoming interviews and schedules.",
   },
   {
+    name: "Notifications",
+    href: "/candidate/notifications",
+    subtitle: "View your latest notifications and updates.",
+  },
+  {
     name: "Settings",
     href: "/candidate/settings",
     subtitle: "Manage your account settings and preferences.",
