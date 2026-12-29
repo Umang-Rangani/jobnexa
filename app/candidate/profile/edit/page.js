@@ -50,43 +50,43 @@ export default function CandidateEditProfile() {
   const [uploadingResume, setUploadingResume] = useState(false);
 
   useEffect(() => {
+    const fetchProfile = async () => {
+      try {
+        const response = await axiosInstance.get("/candidate/profile");
+
+        const userData = response.data.user;
+        const profile = response.data.profile;
+
+        setUser(userData);
+
+        const data = {
+          phone: profile?.phone || "",
+          location: profile?.location || "",
+          dateOfBirth: profile?.dateOfBirth
+            ? new Date(profile.dateOfBirth).toISOString().split("T")[0]
+            : "",
+          gender: profile?.gender || "",
+          professionalTitle: profile?.professionalTitle || "",
+          experience: profile?.experience || "",
+          skills: profile?.skills?.join(", ") || "",
+          resume: profile?.resume || "",
+          summary: profile?.summary || "",
+        };
+
+        setFormData(data);
+        setSavedFormData(data);
+
+        setProfileImage(userData.profileImage || "");
+        setSavedProfileImage(userData.profileImage || "");
+      } catch (error) {
+        toast.error(error.response?.data?.message || "Failed to load profile.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
     fetchProfile();
   }, []);
-
-  const fetchProfile = async () => {
-    try {
-      const response = await axiosInstance.get("/candidate/profile");
-
-      const userData = response.data.user;
-      const profile = response.data.profile;
-
-      setUser(userData);
-
-      const data = {
-        phone: profile?.phone || "",
-        location: profile?.location || "",
-        dateOfBirth: profile?.dateOfBirth
-          ? new Date(profile.dateOfBirth).toISOString().split("T")[0]
-          : "",
-        gender: profile?.gender || "",
-        professionalTitle: profile?.professionalTitle || "",
-        experience: profile?.experience || "",
-        skills: profile?.skills?.join(", ") || "",
-        resume: profile?.resume || "",
-        summary: profile?.summary || "",
-      };
-
-      setFormData(data);
-      setSavedFormData(data);
-
-      setProfileImage(userData.profileImage || "");
-      setSavedProfileImage(userData.profileImage || "");
-    } catch (error) {
-      toast.error(error.response?.data?.message || "Failed to load profile.");
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleChange = (e) => {
     const { name, value } = e.target;

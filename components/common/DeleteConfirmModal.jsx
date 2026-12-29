@@ -12,6 +12,8 @@ export default function DeleteConfirmModal({
   loading = false,
   title = "Delete Job",
   message = "Are you sure you want to delete this job?",
+  children,
+  confirmDisabled = false,
 }) {
   if (!isOpen) return null;
 
@@ -57,7 +59,7 @@ export default function DeleteConfirmModal({
           <button
             type="button"
             onClick={onClose}
-            disabled={loading}
+            disabled={loading || confirmDisabled}
             className="rounded-lg p-2 text-text-muted hover:bg-background disabled:opacity-50"
           >
             <X size={20} />
@@ -67,12 +69,15 @@ export default function DeleteConfirmModal({
         {/* Message */}
         <p className="mb-6 text-sm leading-6 text-text-muted">{message}</p>
 
+        {/* CUSTOM CONTENT */}
+        {children && <div className="mb-6">{children}</div>}
+
         {/* Actions */}
         <div className="flex justify-end gap-3">
           <button
             type="button"
             onClick={onClose}
-            disabled={loading}
+            disabled={loading || confirmDisabled}
             className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-text hover:bg-background disabled:cursor-not-allowed disabled:opacity-50"
           >
             Cancel
@@ -81,7 +86,7 @@ export default function DeleteConfirmModal({
           <button
             type="button"
             onClick={onConfirm}
-            disabled={loading}
+            disabled={loading || confirmDisabled}
             className={`rounded-lg px-4 py-2 text-sm font-medium text-white transition disabled:cursor-not-allowed disabled:opacity-50 ${colorStyles}`}
           >
             {loading ? loadingText : confirmText}

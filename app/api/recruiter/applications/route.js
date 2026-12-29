@@ -1,14 +1,11 @@
 import connectDB from "@/lib/db";
 import Application from "@/models/Application";
 import Job from "@/models/Job";
-import User from "@/models/User";
-import Company from "@/models/Company";
 import { getAuthUser } from "@/lib/auth";
 
 // GET - Fetch Recruiter's Applications
 export async function GET() {
   try {
-    // 1. Check Authentication
     const user = await getAuthUser();
 
     if (!user) {
@@ -18,7 +15,6 @@ export async function GET() {
       );
     }
 
-    // 2. Check Recruiter Role
     if (user.role !== "recruiter") {
       return Response.json(
         { message: "Access denied. Recruiter only." },
@@ -26,17 +22,16 @@ export async function GET() {
       );
     }
 
-    // 3. Connect Database
     await connectDB();
 
-    // 4. Find Recruiter's Jobs
+    // Find Recruiter's Jobs
     const recruiterJobs = await Job.find({
       recruiter: user.id,
     }).select("_id");
 
     const jobIds = recruiterJobs.map((job) => job._id);
 
-    // 5. Find Applications for Recruiter's Jobs
+    // Find Applications
     const applications = await Application.find({
       job: { $in: jobIds },
     })
@@ -49,14 +44,24 @@ export async function GET() {
           select: "companyName logo",
         },
       })
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .lean();
 
-    // 6. Return Applications
+    // Format deleted candidates
+    const formattedApplications = applications.map((application) => ({
+      ...application,
+      candidate: application.candidate || {
+        name: application.candidateName || "Deleted Candidate",
+        email: "",
+        profileImage: "",
+      },
+    }));
+
     return Response.json(
       {
         success: true,
-        count: applications.length,
-        applications,
+        count: formattedApplications.length,
+        applications: formattedApplications,
       },
       { status: 200 },
     );

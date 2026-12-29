@@ -37,13 +37,25 @@ export async function GET() {
     })
       .populate("candidate", "name email")
       .populate("job", "title location")
-      .populate("application", "status")
-      .sort({ interviewDate: 1 });
+      .populate("application", "status candidateName")
+      .sort({ interviewDate: 1 })
+      .lean();
+
+    const formattedInterviews = interviews.map((interview) => ({
+      ...interview,
+      candidate: interview.candidate || {
+        name:
+          interview.candidateName ||
+          interview.application?.candidateName ||
+          "Deleted Candidate",
+        email: "",
+      },
+    }));
 
     return NextResponse.json({
       success: true,
-      count: interviews.length,
-      interviews,
+      count: formattedInterviews.length,
+      interviews: formattedInterviews,
     });
   } catch (error) {
     console.error("Recruiter Interviews Fetch Error:", error);
@@ -55,6 +67,7 @@ export async function GET() {
   }
 }
 
+// POST - Schedule Interview
 export async function POST(request) {
   try {
     // 1. Authentication
@@ -165,10 +178,9 @@ export async function POST(request) {
     }
 
     // 8. Find Application
-    const application = await Application.findById(applicationId).populate(
-      "job",
-      "title recruiter",
-    );
+    const application = await Application.findById(applicationId)
+      .populate("job", "title recruiter")
+      .populate("candidate", "name");
 
     if (!application || !application.job) {
       return NextResponse.json(
@@ -188,10 +200,25 @@ export async function POST(request) {
       );
     }
 
-    // 10. Create Interview
+    // 10. Check Candidate Availability
+    if (!application.candidate) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Cannot schedule an interview for a deleted candidate.",
+        },
+        { status: 400 },
+      );
+    }
+
+    // 11. Create Interview
     const interview = await Interview.create({
       application: application._id,
-      candidate: application.candidate,
+      candidate: application.candidate._id,
+      candidateName:
+        application.candidateName ||
+        application.candidate.name ||
+        "Deleted Candidate",
       recruiter: user.id,
       job: application.job._id,
       title: title.trim(),

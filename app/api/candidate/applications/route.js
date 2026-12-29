@@ -241,9 +241,10 @@ export async function POST(request) {
       );
     }
 
-    // 13. Create Application
+    
     const application = await Application.create({
       candidate: user.id,
+      candidateName: candidate.name.trim(),
       job: jobId,
       coverLetter: coverLetter?.trim() || "",
       resume: finalResume,

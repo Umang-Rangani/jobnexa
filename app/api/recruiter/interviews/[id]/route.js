@@ -59,7 +59,7 @@ export async function GET(request, { params }) {
           select: "companyName logo",
         },
       })
-      .populate("application", "status createdAt")
+      .populate("application", "status createdAt candidateName")
       .lean();
 
     // 4. Check Interview Exists
@@ -70,11 +70,24 @@ export async function GET(request, { params }) {
       );
     }
 
-    // 5. Success Response
+    // 5. Handle Deleted Candidate
+    const formattedInterview = {
+      ...interview,
+      candidate: interview.candidate || {
+        name:
+          interview.candidateName ||
+          interview.application?.candidateName ||
+          "Deleted Candidate",
+        email: "",
+        profileImage: "",
+      },
+    };
+
+    // 6. Success Response
     return NextResponse.json(
       {
         success: true,
-        interview,
+        interview: formattedInterview,
       },
       { status: 200 },
     );

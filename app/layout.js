@@ -3,6 +3,7 @@ import "./globals.css";
 import ConditionalFooter from "@/components/layout/ConditionalFooter";
 import ConditionalNavbar from "@/components/layout/ConditionalNavbar";
 import Toaster from "@/components/common/Toaster";
+import SocketProvider from "@/components/providers/SocketProvider";
 import { Suspense } from "react";
 
 const inter = Inter({
@@ -27,17 +28,19 @@ export default function RootLayout({ children }) {
         className="min-h-full flex flex-col font-sans"
         suppressHydrationWarning
       >
-        <Suspense fallback={null}>
-          <ConditionalNavbar />
-        </Suspense>
+        <SocketProvider>
+          <Suspense fallback={null}>
+            <ConditionalNavbar />
+          </Suspense>
 
-        {children}
+          {children}
 
-        <Suspense fallback={null}>
-          <ConditionalFooter />
-        </Suspense>
+          <Suspense fallback={null}>
+            <ConditionalFooter />
+          </Suspense>
 
-        <Toaster />
+          <Toaster />
+        </SocketProvider>
       </body>
     </html>
   );

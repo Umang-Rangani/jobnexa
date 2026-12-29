@@ -79,6 +79,9 @@ export default function CandidateSettingsPage() {
 
   const [confirmation, setConfirmation] = useState("");
 
+  const [deletePassword, setDeletePassword] = useState("");
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
+
   const [user, setUser] = useState({
     name: "",
     email: "",
@@ -409,6 +412,39 @@ export default function CandidateSettingsPage() {
     }
   };
 
+  // DELETE CANDIDATE ACCOUNT API
+  const handleDeleteAccount = async () => {
+    if (!deletePassword.trim()) {
+      toast.error("Please enter your current password.");
+      return;
+    }
+
+    try {
+      setIsDeletingAccount(true);
+
+      const response = await axiosInstance.delete(
+        "/candidate/settings/delete-account",
+        {
+          data: {
+            password: deletePassword,
+          },
+        },
+      );
+
+      toast.success(response.data.message || "Your account has been deleted.");
+
+      setConfirmation("");
+      setDeletePassword("");
+
+      router.replace("/login");
+    } catch (error) {
+      toast.error(
+        error.response?.data?.message || "Unable to delete your account.",
+      );
+    } finally {
+      setIsDeletingAccount(false);
+    }
+  };
 
   const notificationItems = [
     {
@@ -480,18 +516,14 @@ export default function CandidateSettingsPage() {
       onConfirm: handleLogoutAllDevices,
     },
 
-
     delete: {
       title: "Delete Account?",
       message:
-        "Your account and associated information may be permanently removed. This action cannot be undone.",
+        "Your account and associated information will be permanently deleted. This action cannot be undone.",
       confirmText: "Delete Account",
-      loadingText: "Please wait...",
+      loadingText: "Deleting Account...",
       confirmColor: "darkRed",
-      onConfirm: () => {
-        setConfirmation("");
-        toast.info("Delete Account functionality will be added later.");
-      },
+      onConfirm: handleDeleteAccount,
     },
   };
 
@@ -720,8 +752,6 @@ export default function CandidateSettingsPage() {
                 </div>
 
                 <div className="space-y-3 p-4">
-              
-
                   <div className="rounded-lg border border-red-200 bg-red-50/40 p-3">
                     <div className="flex items-start gap-3">
                       <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-red-100 text-red-600">
@@ -912,7 +942,7 @@ export default function CandidateSettingsPage() {
                           </h3>
 
                           <p className="mt-2 text-xs leading-6 text-text-muted">
-                            We've sent a 6-digit verification code to your
+                            We&apos;ve sent a 6-digit verification code to your
                             registered email address.
                           </p>
 
@@ -1432,15 +1462,41 @@ export default function CandidateSettingsPage() {
       {/* COMMON CONFIRMATION MODAL */}
       <DeleteConfirmModal
         isOpen={Boolean(confirmation)}
-        onClose={() => setConfirmation("")}
+        onClose={() => {
+          setConfirmation("");
+          setDeletePassword("");
+        }}
         onConfirm={confirmationConfig[confirmation]?.onConfirm}
-        loading={isLoggingOut}
+        loading={confirmation === "delete" ? isDeletingAccount : isLoggingOut}
         title={confirmationConfig[confirmation]?.title}
         message={confirmationConfig[confirmation]?.message}
         confirmText={confirmationConfig[confirmation]?.confirmText}
         loadingText={confirmationConfig[confirmation]?.loadingText}
         confirmColor={confirmationConfig[confirmation]?.confirmColor}
-      />
+        confirmDisabled={confirmation === "delete" && !deletePassword.trim()}
+      >
+        {confirmation === "delete" && (
+          <div>
+            <label
+              htmlFor="delete-account-password"
+              className="mb-2 block text-xs font-semibold text-text"
+            >
+              Current Password
+            </label>
+
+            <input
+              id="delete-account-password"
+              type="password"
+              value={deletePassword}
+              onChange={(e) => setDeletePassword(e.target.value)}
+              placeholder="Enter your current password"
+              autoComplete="current-password"
+              disabled={isDeletingAccount}
+              className="w-full rounded-lg border border-border bg-background px-3 py-3 text-sm text-text outline-none focus:border-primary disabled:opacity-50"
+            />
+          </div>
+        )}
+      </DeleteConfirmModal>
     </>
   );
 }

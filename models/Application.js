@@ -43,7 +43,16 @@ const applicationSchema = new mongoose.Schema(
 );
 
 // Prevent duplicate applications for the same job
-applicationSchema.index({ candidate: 1, job: 1 }, { unique: true });
+// Only for candidates whose reference is not null
+applicationSchema.index(
+  { candidate: 1, job: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      candidate: { $type: "objectId" },
+    },
+  },
+);
 
 const Application =
   mongoose.models.ApplicationJobnexa ||
