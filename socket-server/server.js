@@ -4,6 +4,7 @@ const { createServer } = require("http");
 const { Server } = require("socket.io");
 const jwt = require("jsonwebtoken");
 const mongoose = require("mongoose");
+const crypto = require("crypto");
 
 const httpServer = createServer();
 
@@ -13,6 +14,83 @@ const io = new Server(httpServer, {
     methods: ["GET", "POST"],
     credentials: true,
   },
+});
+
+// Private API: Emit Notification
+httpServer.on("request", async (req, res) => {
+  if (req.url !== "/emit") return;
+
+  res.setHeader("Content-Type", "application/json");
+
+  if (req.method !== "POST") {
+    res.writeHead(405);
+    return res.end(
+      JSON.stringify({ success: false, message: "Method not allowed." }),
+    );
+  }
+
+  try {
+    const receivedSecret = req.headers["x-socket-secret"];
+    const expectedSecret = process.env.SOCKET_SERVER_SECRET;
+
+    if (!expectedSecret || !receivedSecret) {
+      res.writeHead(401);
+      return res.end(
+        JSON.stringify({ success: false, message: "Unauthorized." }),
+      );
+    }
+
+    const receivedBuffer = Buffer.from(receivedSecret);
+    const expectedBuffer = Buffer.from(expectedSecret);
+
+    if (
+      receivedBuffer.length !== expectedBuffer.length ||
+      !crypto.timingSafeEqual(receivedBuffer, expectedBuffer)
+    ) {
+      res.writeHead(401);
+      return res.end(
+        JSON.stringify({ success: false, message: "Unauthorized." }),
+      );
+    }
+
+    let body = "";
+
+    for await (const chunk of req) {
+      body += chunk;
+
+      if (body.length > 10_000) {
+        res.writeHead(413);
+        return res.end(
+          JSON.stringify({ success: false, message: "Payload too large." }),
+        );
+      }
+    }
+
+    const { userId, notification } = JSON.parse(body);
+
+    if (!mongoose.Types.ObjectId.isValid(userId) || !notification) {
+      res.writeHead(400);
+      return res.end(
+        JSON.stringify({ success: false, message: "Invalid payload." }),
+      );
+    }
+
+    console.log("Emitting Notification To:", userId);
+
+    io.to(`user:${userId}`).emit("notification:new", notification);
+
+    res.writeHead(200);
+    return res.end(
+      JSON.stringify({ success: true, message: "Notification emitted." }),
+    );
+  } catch (error) {
+    console.error("Notification Emit Error:", error.message);
+
+    res.writeHead(400);
+    return res.end(
+      JSON.stringify({ success: false, message: "Invalid request." }),
+    );
+  }
 });
 
 // MongoDB Connection
@@ -78,7 +156,6 @@ io.use(async (socket, next) => {
 io.on("connection", (socket) => {
   console.log("Authenticated User Connected:", socket.user.id);
 
-  // Join Private User Room
   socket.join(`user:${socket.user.id}`);
 
   socket.on("disconnect", () => {

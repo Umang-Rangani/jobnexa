@@ -7,6 +7,9 @@ import { getAuthUser } from "@/lib/auth";
 import Application from "@/models/Application";
 import Interview from "@/models/Interview";
 import Job from "@/models/Job";
+import Notification from "@/models/Notification";
+import User from "@/models/User";
+import axios from "axios";
 
 // GET - Fetch Recruiter's Interviews
 export async function GET() {
@@ -38,7 +41,7 @@ export async function GET() {
       .populate("candidate", "name email")
       .populate("job", "title location")
       .populate("application", "status candidateName")
-      .sort({ interviewDate: 1 })
+      .sort({ createdAt: -1 })
       .lean();
 
     const formattedInterviews = interviews.map((interview) => ({
@@ -229,6 +232,56 @@ export async function POST(request) {
       location: location?.trim() || "",
       notes: notes?.trim() || "",
     });
+
+    // 12. Create Candidate Notification
+    const candidate = await User.findById(application.candidate._id).select(
+      "notificationPreferences",
+    );
+
+    if (candidate?.notificationPreferences?.interviewUpdates !== false) {
+      const notification = await Notification.create({
+        recipient: application.candidate._id,
+        sender: user.id,
+        type: "interview_scheduled",
+        title: "Interview Scheduled",
+        message: `Your interview for ${application.job.title} has been scheduled.`,
+        link: `/candidate/interviews/${interview._id}`,
+        relatedId: interview._id,
+        relatedModel: "InterviewJobnexa",
+      });
+
+      // Send Real-Time Notification
+      try {
+        const response = await axios.post(
+          `${process.env.SOCKET_SERVER_INTERNAL_URL}/emit`,
+          {
+            userId: application.candidate._id.toString(),
+            notification: {
+              _id: notification._id.toString(),
+              type: notification.type,
+              title: notification.title,
+              message: notification.message,
+              link: notification.link,
+              isRead: notification.isRead,
+              createdAt: notification.createdAt,
+            },
+          },
+          {
+            headers: {
+              "x-socket-secret": process.env.SOCKET_SERVER_SECRET,
+            },
+            timeout: 5000,
+          },
+        );
+
+        console.log("Socket Server Response:", response.data);
+      } catch (socketError) {
+        console.error(
+          "Real-Time Notification Error:",
+          socketError.response?.data || socketError.message,
+        );
+      }
+    }
 
     return NextResponse.json(
       {

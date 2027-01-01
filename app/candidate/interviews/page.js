@@ -195,7 +195,7 @@ export default function CandidateInterviewsPage() {
               </Link>
             </div>
           ) : (
-            <div className="space-y-2">
+            <div className="space-y-4">
               {filteredInterviews.map((item) => {
                 const job = item.job;
                 const company = job?.company;
@@ -225,7 +225,7 @@ export default function CandidateInterviewsPage() {
                         </div>
 
                         <div className="min-w-0">
-                          <h2 className="break-words text-sm font-bold text-text">
+                          <h2 className="wrap-break-words text-sm font-bold text-text">
                             {item.title}
                           </h2>
                           <p className="mt-0.5 text-xs text-text-muted">
@@ -234,15 +234,39 @@ export default function CandidateInterviewsPage() {
                         </div>
                       </div>
 
-                      <span
-                        className={`rounded-full px-2.5 py-1 text-[10px] font-semibold capitalize ${getStatusStyle(item.status)}`}
-                      >
-                        {item.status}
-                      </span>
+                      <div className="flex gap-5">
+                        <div className="flex items-center gap-1.5 text-xs text-text-muted">
+                          {item.interviewMode === "Online" ? (
+                            <Video size={13} className="shrink-0" />
+                          ) : (
+                            <MapPin size={13} className="shrink-0" />
+                          )}
+                          <span>{item.interviewMode}</span>
+                        </div>
+
+                        <span
+                          className={`rounded-full px-2.5 py-1 text-[10px] font-semibold capitalize ${getStatusStyle(item.status)}`}
+                        >
+                          {item.status}
+                        </span>
+                      </div>
                     </div>
 
                     {/* Job Information */}
-                    <div className="my-2.5 grid grid-cols-2 gap-x-3 gap-y-2 border-y border-border py-2.5 sm:grid-cols-4">
+                    <div className="my-2.5 flex justify-between items-center gap-y-2 border-y border-border py-2.5 ">
+                      {/* Recruiter & Notes */}
+                      {(item.recruiter?.name || item.notes) && (
+                        <div className="">
+                          {item.recruiter?.name && (
+                            <p className="text-xs text-text-muted">
+                              Recruiter:{" "}
+                              <span className="font-semibold text-text">
+                                {item.recruiter.name}
+                              </span>
+                            </p>
+                          )}
+                        </div>
+                      )}
                       <div className="flex items-center gap-1.5 text-xs text-text-muted">
                         <BriefcaseBusiness size={13} className="shrink-0" />
                         <span>{job.title}</span>
@@ -254,22 +278,10 @@ export default function CandidateInterviewsPage() {
                       </div>
 
                       <div className="flex items-center gap-1.5 text-xs text-text-muted">
-                        {item.interviewMode === "Online" ? (
-                          <Video size={13} className="shrink-0" />
-                        ) : (
-                          <MapPin size={13} className="shrink-0" />
-                        )}
-                        <span>{item.interviewMode}</span>
-                      </div>
-
-                      <div className="flex items-center gap-1.5 text-xs text-text-muted">
                         <Clock size={13} className="shrink-0" />
                         <span>{item.duration || 30} Minutes</span>
                       </div>
-                    </div>
 
-                    {/* Interview Date & Time */}
-                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                         <p className="flex items-center gap-1.5 text-xs font-semibold text-text">
                           <CalendarDays size={14} className="text-text-muted" />
@@ -281,53 +293,57 @@ export default function CandidateInterviewsPage() {
                           {formatTime(item.interviewDate)}
                         </p>
                       </div>
-
-                      {item.status === "scheduled" && (
-                        <div className="flex flex-wrap items-center gap-2">
-                          {item.interviewMode === "Online" &&
-                            item.meetingLink && (
-                              <a
-                                href={item.meetingLink}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-primary-hover"
-                              >
-                                <Video size={13} />
-                                Join Interview
-                                <ExternalLink size={12} />
-                              </a>
-                            )}
-
-                          {item.interviewMode === "Offline" &&
-                            item.location && (
-                              <span className="flex items-center gap-1.5 text-xs text-text-muted">
-                                <MapPin size={13} />
-                                {item.location}
-                              </span>
-                            )}
-                        </div>
-                      )}
                     </div>
 
-                    {/* Recruiter & Notes */}
-                    {(item.recruiter?.name || item.notes) && (
-                      <div className="mt-2 border-t border-border pt-2">
-                        {item.recruiter?.name && (
-                          <p className="text-xs text-text-muted">
-                            Recruiter:{" "}
-                            <span className="font-semibold text-text">
-                              {item.recruiter.name}
-                            </span>
-                          </p>
-                        )}
-
-                        {item.notes && (
+                    {/* Interview Date & Time */}
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      {/* Recruiter Notes */}
+                      {item.notes && (
+                        <div className="min-w-0 flex-1">
                           <p className="mt-1 text-xs text-text-muted">
                             Notes: {item.notes}
                           </p>
+                        </div>
+                      )}
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        {/* Join Interview */}
+                        {item.status === "scheduled" && (
+                          <>
+                            {item.interviewMode === "Online" &&
+                              item.meetingLink && (
+                                <a
+                                  href={item.meetingLink}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-primary-hover"
+                                >
+                                  <Video size={13} />
+                                  Join Interview
+                                  <ExternalLink size={12} />
+                                </a>
+                              )}
+
+                            {item.interviewMode === "Offline" &&
+                              item.location && (
+                                <span className="flex items-center gap-1.5 text-xs text-text-muted">
+                                  <MapPin size={13} />
+                                  {item.location}
+                                </span>
+                              )}
+                          </>
                         )}
+
+                        {/* View Details */}
+                        <Link
+                          href={`/candidate/interviews/${item._id}`}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-primary bg-primary-light px-3 py-1.5 text-xs font-semibold text-primary transition hover:bg-primary hover:text-white"
+                        >
+                          <Eye size={13} />
+                          View Details
+                        </Link>
                       </div>
-                    )}
+                    </div>
                   </div>
                 );
               })}

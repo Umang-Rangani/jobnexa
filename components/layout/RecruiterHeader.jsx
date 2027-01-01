@@ -42,6 +42,11 @@ const menuItems = [
     subtitle: "Manage candidate interviews and schedules.",
   },
   {
+    name: "Notifications",
+    href: "/recruiter/notifications",
+    subtitle: "Stay updated with your jobs, applications and interviews.",
+  },
+  {
     name: "Analytics",
     href: "/recruiter/analytics",
     subtitle: "Track and analyze your hiring performance.",
@@ -73,6 +78,8 @@ export default function RecruiterHeader() {
 
   const isInterviewPage = pathname.startsWith("/recruiter/interviews");
 
+  const isNotificationPage = pathname === "/recruiter/notifications";
+
   const activeItem = isEditJobPage
     ? {
         name: "Edit Job",
@@ -85,10 +92,16 @@ export default function RecruiterHeader() {
             : "Interviews",
           subtitle: "Manage candidate interviews and schedules.",
         }
-      : menuItems.find((item) => item.href === pathname) ||
-        (/^\/recruiter\/jobs\/[^/]+$/.test(pathname)
-          ? menuItems.find((item) => item.name === "Manage Jobs")
-          : menuItems[0]);
+      : isNotificationPage
+        ? {
+            name: "Notifications",
+            subtitle:
+              "Stay updated with your jobs, applications and interviews.",
+          }
+        : menuItems.find((item) => item.href === pathname) ||
+          (/^\/recruiter\/jobs\/[^/]+$/.test(pathname)
+            ? menuItems.find((item) => item.name === "Manage Jobs")
+            : menuItems[0]);
 
   return (
     <>

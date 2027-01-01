@@ -169,3 +169,28 @@ a {
 .job-scrollbar::-webkit-scrollbar-thumb:hover {
   background: var(--primary-hover);
 }
+
+/* Theme Based Scrollbar */
+.themed-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--primary) var(--background);
+}
+
+/* Chrome, Edge, Safari */
+.themed-scrollbar::-webkit-scrollbar {
+  width: 5px;
+}
+
+.themed-scrollbar::-webkit-scrollbar-track {
+  background: var(--background);
+  border-radius: 10px;
+}
+
+.themed-scrollbar::-webkit-scrollbar-thumb {
+  background: var(--primary);
+  border-radius: 10px;
+}
+
+.themed-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: var(--primary-hover);
+}

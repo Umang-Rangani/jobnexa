@@ -1,7 +1,11 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import axiosInstance from "@/lib/axios";
+import { useSocket } from "@/components/providers/SocketProvider";
+
 
 const menuItems = [
   {
@@ -43,9 +47,46 @@ const menuItems = [
 
 export default function CandidateHeader({ userName }) {
   const pathname = usePathname();
+  const socket = useSocket();
+
+  const [unreadCount, setUnreadCount] = useState(0);
 
   const activeItem =
     menuItems.find((item) => item.href === pathname) || menuItems[0];
+
+  // Fetch Unread Notification Count
+  const fetchUnreadCount = async () => {
+    try {
+      const response = await axiosInstance.get("/notifications");
+
+      setUnreadCount(response.data.unreadCount || 0);
+    } catch (error) {
+      console.error(
+        "Fetch Notification Count Error:",
+        error.response?.data?.message || error.message,
+      );
+    }
+  };
+
+  // Real-Time Notification Listener
+  useEffect(() => {
+    if (!socket) return;
+
+    const handleNewNotification = () => {
+      fetchUnreadCount();
+    };
+
+    socket.on("notification:new", handleNewNotification);
+
+    return () => {
+      socket.off("notification:new", handleNewNotification);
+    };
+  }, [socket]);
+
+  // Fetch Unread Notification Count
+  useEffect(() => {
+    fetchUnreadCount();
+  }, [pathname]);
 
   return (
     <>
@@ -75,18 +116,25 @@ export default function CandidateHeader({ userName }) {
         <nav className="flex gap-1 overflow-x-auto">
           {menuItems.map((item) => {
             const isActive = pathname === item.href;
+            const isNotifications = item.name === "Notifications";
 
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`shrink-0 border-b-2 px-4 py-3 text-xs font-semibold transition-colors ${
+                className={`flex shrink-0 items-center gap-2 border-b-2 px-4 py-3 text-xs font-semibold transition-colors ${
                   isActive
                     ? "border-primary text-primary"
                     : "border-transparent text-text-muted hover:border-primary/40 hover:text-primary"
                 }`}
               >
                 {item.name}
+
+                {isNotifications && unreadCount > 0 && (
+                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1.5 text-[10px] font-bold text-white">
+                    {unreadCount > 99 ? "99+" : unreadCount}
+                  </span>
+                )}
               </Link>
             );
           })}

@@ -24,7 +24,7 @@ const userSchema = new mongoose.Schema(
 
     role: {
       type: String,
-      enum: ["candidate", "companyOwner", "companyMember", "superadmin"],
+      enum: ["candidate", "recruiter", "companyOwner", "superadmin"],
       default: "candidate",
     },
 
@@ -43,9 +43,71 @@ const userSchema = new mongoose.Schema(
       default: false,
     },
 
+    // Email Change OTP
+    emailChangeOTPHash: {
+      type: String,
+      default: null,
+      select: false,
+    },
+
+    emailChangeOldEmailVerified: {
+      type: Boolean,
+      default: false,
+    },
+
+    emailChangeOTPExpires: {
+      type: Date,
+      default: null,
+      select: false,
+    },
+
+    emailChangeOTPAttempts: {
+      type: Number,
+      default: 0,
+      select: false,
+    },
+
+    emailChangeOTPLastSentAt: {
+      type: Date,
+      default: null,
+      select: false,
+    },
+
+    pendingEmail: {
+      type: String,
+      default: null,
+      lowercase: true,
+      trim: true,
+    },
+
     profileImage: {
       type: String,
       default: "",
+    },
+
+    // Email Verification OTP
+    emailVerificationOTPHash: {
+      type: String,
+      default: null,
+      select: false,
+    },
+
+    emailVerificationOTPExpires: {
+      type: Date,
+      default: null,
+      select: false,
+    },
+
+    emailVerificationOTPAttempts: {
+      type: Number,
+      default: 0,
+      select: false,
+    },
+
+    emailVerificationOTPLastSentAt: {
+      type: Date,
+      default: null,
+      select: false,
     },
 
     // Password Reset OTP

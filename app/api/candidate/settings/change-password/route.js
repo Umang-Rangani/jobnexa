@@ -96,6 +96,9 @@ export async function POST(request) {
           passwordResetOTPAttempts: 0,
           passwordResetOTPLastSentAt: null,
         },
+        $inc: {
+          tokenVersion: 1,
+        },
       },
     );
 

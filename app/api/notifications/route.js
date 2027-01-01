@@ -49,6 +49,8 @@ export async function GET(request) {
     return NextResponse.json(
       {
         success: true,
+        role: user.role,
+        user: { name: user.name },
         notifications,
         unreadCount,
         pagination: {

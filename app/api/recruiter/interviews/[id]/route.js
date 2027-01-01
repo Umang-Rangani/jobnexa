@@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
 
 import connectDB from "@/lib/db";
 import { getAuthUser } from "@/lib/auth";
+import Notification from "@/models/Notification";
+import axios from "axios";
 
 import Interview from "@/models/Interview";
 import User from "@/models/User";
@@ -101,6 +103,66 @@ export async function GET(request, { params }) {
   }
 }
 
+// Helper - Create and Send Candidate Notification
+async function sendInterviewNotification({
+  interview,
+  userId,
+  type,
+  title,
+  message,
+}) {
+  const candidate = await User.findById(interview.candidate).select(
+    "notificationPreferences",
+  );
+
+  if (candidate?.notificationPreferences?.interviewUpdates === false) {
+    return;
+  }
+
+  const notification = await Notification.create({
+    recipient: interview.candidate,
+    sender: userId,
+    type,
+    title,
+    message,
+    link: "/candidate/interviews",
+    relatedId: interview._id,
+    relatedModel: "InterviewJobnexa",
+  });
+
+  // Send Real-Time Notification
+  try {
+    const response = await axios.post(
+      `${process.env.SOCKET_SERVER_INTERNAL_URL}/emit`,
+      {
+        userId: interview.candidate.toString(),
+        notification: {
+          _id: notification._id.toString(),
+          type: notification.type,
+          title: notification.title,
+          message: notification.message,
+          link: notification.link,
+          isRead: notification.isRead,
+          createdAt: notification.createdAt,
+        },
+      },
+      {
+        headers: {
+          "x-socket-secret": process.env.SOCKET_SERVER_SECRET,
+        },
+        timeout: 5000,
+      },
+    );
+
+    console.log("Socket Server Response:", response.data);
+  } catch (socketError) {
+    console.error(
+      "Real-Time Notification Error:",
+      socketError.response?.data || socketError.message,
+    );
+  }
+}
+
 // PATCH - Update Recruiter Interview
 export async function PATCH(request, { params }) {
   try {
@@ -168,6 +230,15 @@ export async function PATCH(request, { params }) {
 
       await interview.save();
 
+      // Send Cancellation Notification
+      await sendInterviewNotification({
+        interview,
+        userId: user.id,
+        type: "interview_cancelled",
+        title: "Interview Cancelled",
+        message: `Your interview for ${interview.title} has been cancelled.`,
+      });
+
       return NextResponse.json(
         {
           success: true,
@@ -210,6 +281,15 @@ export async function PATCH(request, { params }) {
       interview.status = "scheduled";
 
       await interview.save();
+
+      // Send Reactivation Notification
+      await sendInterviewNotification({
+        interview,
+        userId: user.id,
+        type: "interview_rescheduled",
+        title: "Interview Reactivated",
+        message: `Your interview for ${interview.title} has been reactivated.`,
+      });
 
       return NextResponse.json(
         {
@@ -322,6 +402,16 @@ export async function PATCH(request, { params }) {
     interview.notes = notes?.trim() || "";
 
     await interview.save();
+
+    
+    // Send Reschedule Notification
+    await sendInterviewNotification({
+      interview,
+      userId: user.id,
+      type: "interview_rescheduled",
+      title: "Interview Rescheduled",
+      message: `Your interview for ${interview.title} has been rescheduled. New date: ${updatedDate.toLocaleString("en-IN")}.`,
+    });
 
     // 8. Success Response
     return NextResponse.json(

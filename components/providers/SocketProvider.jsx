@@ -3,7 +3,6 @@
 import { createContext, useContext, useEffect, useState } from "react";
 
 import { io } from "socket.io-client";
-import { usePathname } from "next/navigation";
 import axiosInstance from "@/lib/axios";
 
 const SocketContext = createContext(null);
@@ -14,7 +13,6 @@ export function useSocket() {
 
 export default function SocketProvider({ children }) {
   const [socket, setSocket] = useState(null);
-  const pathname = usePathname();
 
   useEffect(() => {
     let socketInstance;
@@ -72,7 +70,7 @@ export default function SocketProvider({ children }) {
 
       setSocket(null);
     };
-  }, [pathname]);
+  }, []);
 
   return (
     <SocketContext.Provider value={socket}>{children}</SocketContext.Provider>

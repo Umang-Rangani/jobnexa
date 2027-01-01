@@ -62,6 +62,8 @@ export async function POST(request) {
       user.passwordResetOTPHash = null;
       user.passwordResetOTPExpires = null;
       user.passwordResetOTPAttempts = 0;
+      user.passwordResetVerifiedTokenHash = null;
+      user.passwordResetVerifiedTokenExpires = null;
       await user.save();
 
       return NextResponse.json(

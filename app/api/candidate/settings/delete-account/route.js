@@ -9,6 +9,7 @@ import CandidateProfile from "@/models/CandidateProfile";
 import SavedJob from "@/models/SavedJob";
 import Application from "@/models/Application";
 import Interview from "@/models/Interview";
+import Notification from "@/models/Notification";
 import { getAuthUser } from "@/lib/auth";
 
 export async function DELETE(request) {
@@ -152,6 +153,16 @@ export async function DELETE(request) {
               candidateName: "Deleted Candidate",
             },
           },
+          { session },
+        );
+
+        // Delete candidate's own notifications
+        await Notification.deleteMany({ recipient: authUser.id }, { session });
+
+        // Remove deleted candidate as notification sender
+        await Notification.updateMany(
+          { sender: authUser.id },
+          { $set: { sender: null } },
           { session },
         );
 

@@ -30,6 +30,9 @@ export default function ApplicationDetailsPage() {
   const [application, setApplication] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  const [updatingStatus, setUpdatingStatus] = useState(false);
+  const [selectedStatus, setSelectedStatus] = useState("");
+
   // Fetch Application Details
   const fetchApplicationDetails = async () => {
     try {
@@ -38,12 +41,34 @@ export default function ApplicationDetailsPage() {
       const response = await axiosInstance.get(`/recruiter/applications/${id}`);
 
       setApplication(response.data.application);
+      setSelectedStatus(response.data.application.status);
     } catch (error) {
       toast.error(
         error.response?.data?.message || "Failed to load application details.",
       );
     } finally {
       setLoading(false);
+    }
+  };
+
+  // Update Application Status
+  const handleStatusUpdate = async () => {
+    try {
+      setUpdatingStatus(true);
+
+      const response = await axiosInstance.patch(
+        `/recruiter/applications/${id}`,
+        { status: selectedStatus },
+      );
+
+      setApplication(response.data.application);
+      toast.success("Application status updated successfully.");
+    } catch (error) {
+      toast.error(
+        error.response?.data?.message || "Failed to update application status.",
+      );
+    } finally {
+      setUpdatingStatus(false);
     }
   };
 
@@ -169,11 +194,36 @@ export default function ApplicationDetailsPage() {
                   </div>
                 </div>
 
-                <span
-                  className={`rounded-full px-3 py-1.5 text-xs font-semibold capitalize ${getStatusClass(application.status)}`}
-                >
-                  {application.status || "Unknown"}
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className={`rounded-full px-3 py-1.5 text-xs font-semibold capitalize ${getStatusClass(application.status)}`}
+                  >
+                    {application.status || "Unknown"}
+                  </span>
+
+                  <select
+                    value={selectedStatus}
+                    onChange={(e) => setSelectedStatus(e.target.value)}
+                    disabled={updatingStatus}
+                    className="rounded-lg border border-border bg-background px-3 py-2 text-xs text-text outline-none focus:border-primary"
+                  >
+                    <option value="pending">Pending</option>
+                    <option value="reviewed">Reviewed</option>
+                    <option value="shortlisted">Shortlisted</option>
+                    <option value="rejected">Rejected</option>
+                  </select>
+
+                  <button
+                    type="button"
+                    onClick={handleStatusUpdate}
+                    disabled={
+                      updatingStatus || selectedStatus === application.status
+                    }
+                    className="rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {updatingStatus ? "Updating..." : "Update Status"}
+                  </button>
+                </div>
               </div>
 
               {/* Application Information */}

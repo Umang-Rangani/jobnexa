@@ -11,7 +11,13 @@ const interviewSchema = new mongoose.Schema(
     candidate: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "UserJobnexa",
-      required: true,
+      default: null,
+    },
+
+    candidateName: {
+      type: String,
+      trim: true,
+      default: "",
     },
 
     recruiter: {

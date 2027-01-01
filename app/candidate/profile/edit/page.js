@@ -14,6 +14,8 @@ import {
   Lightbulb,
   CheckCircle2,
   X,
+  Mail,
+  ShieldCheck,
 } from "lucide-react";
 
 import axiosInstance from "@/lib/axios";
@@ -48,6 +50,16 @@ export default function CandidateEditProfile() {
   const [saving, setSaving] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [uploadingResume, setUploadingResume] = useState(false);
+
+  const [showEmailChangeModal, setShowEmailChangeModal] = useState(false);
+  const [showEmailVerifyModal, setShowEmailVerifyModal] = useState(false);
+  const [emailVerifyStep, setEmailVerifyStep] = useState("email");
+  const [verificationOtp, setVerificationOtp] = useState("");
+  const [verificationLoading, setVerificationLoading] = useState(false);
+  const [emailChangeStep, setEmailChangeStep] = useState("old");
+  const [emailOtp, setEmailOtp] = useState("");
+  const [newEmail, setNewEmail] = useState("");
+  const [emailLoading, setEmailLoading] = useState(false);
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -87,6 +99,18 @@ export default function CandidateEditProfile() {
 
     fetchProfile();
   }, []);
+
+  useEffect(() => {
+    if (showEmailChangeModal || showEmailVerifyModal) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [showEmailChangeModal, showEmailVerifyModal]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -187,6 +211,185 @@ export default function CandidateEditProfile() {
     }
   };
 
+  // Send OTP for first-time email verification
+  const handleSendVerificationOtp = async () => {
+    setVerificationLoading(true);
+
+    try {
+      const response = await axiosInstance.post("/auth/send-verification-otp");
+
+      toast.success(
+        response.data.message || "Verification code sent successfully.",
+      );
+
+      setVerificationOtp("");
+      setEmailVerifyStep("verify");
+    } catch (error) {
+      toast.error(
+        error.response?.data?.message || "Failed to send verification code.",
+      );
+    } finally {
+      setVerificationLoading(false);
+    }
+  };
+
+  // Verify current email
+  const handleVerifyEmailOtp = async () => {
+    if (!/^\d{6}$/.test(verificationOtp)) {
+      toast.error("Please enter a valid 6-digit OTP.");
+      return;
+    }
+
+    setVerificationLoading(true);
+
+    try {
+      const response = await axiosInstance.post("/auth/verify-email", {
+        otp: verificationOtp,
+      });
+
+      toast.success(response.data.message || "Email verified successfully.");
+
+      setUser((prev) => (prev ? { ...prev, isEmailVerified: true } : prev));
+
+      setEmailVerifyStep("verified");
+      setVerificationOtp("");
+    } catch (error) {
+      toast.error(
+        error.response?.data?.message || "Email verification failed.",
+      );
+    } finally {
+      setVerificationLoading(false);
+    }
+  };
+
+  const handleSendOldEmailOtp = async () => {
+    setEmailLoading(true);
+
+    try {
+      const response = await axiosInstance.post(
+        "/candidate/settings/email/send-old-otp",
+      );
+
+      toast.success(
+        response.data.message ||
+          "Verification code sent to your current email.",
+      );
+
+      setEmailOtp("");
+      setEmailChangeStep("verify-old");
+    } catch (error) {
+      toast.error(
+        error.response?.data?.message || "Failed to send verification code.",
+      );
+    } finally {
+      setEmailLoading(false);
+    }
+  };
+
+  const handleVerifyOldEmailOtp = async () => {
+    if (emailOtp.length !== 6) {
+      toast.error("Please enter the 6-digit OTP.");
+      return;
+    }
+
+    setEmailLoading(true);
+
+    try {
+      const response = await axiosInstance.post(
+        "/candidate/settings/email/verify-old-otp",
+        { otp: emailOtp },
+      );
+
+      toast.success(
+        response.data.message || "Current email verified successfully.",
+      );
+
+      setEmailOtp("");
+      setEmailChangeStep("new");
+    } catch (error) {
+      toast.error(
+        error.response?.data?.message || "Invalid verification code.",
+      );
+    } finally {
+      setEmailLoading(false);
+    }
+  };
+
+  const handleSendNewEmailOtp = async () => {
+    setEmailLoading(true);
+
+    try {
+      const response = await axiosInstance.post(
+        "/candidate/settings/email/send-new-otp",
+        { newEmail },
+      );
+
+      toast.success(response.data.message || "OTP sent to your new email.");
+
+      setEmailOtp("");
+      setEmailChangeStep("verify");
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Failed to send OTP.");
+    } finally {
+      setEmailLoading(false);
+    }
+  };
+
+  const handleVerifyNewEmailOtp = async () => {
+    if (emailOtp.length !== 6) {
+      toast.error("Please enter the 6-digit OTP.");
+      return;
+    }
+
+    setEmailLoading(true);
+
+    try {
+      const response = await axiosInstance.post(
+        "/candidate/settings/email/verify-new-otp",
+        { otp: emailOtp },
+      );
+
+      toast.success(
+        response.data.message || "New email verified successfully.",
+      );
+
+      setEmailOtp("");
+      setEmailChangeStep("confirm");
+    } catch (error) {
+      toast.error(
+        error.response?.data?.message || "Invalid verification code.",
+      );
+    } finally {
+      setEmailLoading(false);
+    }
+  };
+  const handleChangeEmail = async () => {
+    setEmailLoading(true);
+
+    try {
+      const response = await axiosInstance.post(
+        "/candidate/settings/email/change-email",
+      );
+
+      toast.success(
+        response.data.message || "Email address changed successfully.",
+      );
+
+      setShowEmailChangeModal(false);
+      setEmailChangeStep("old");
+      setEmailOtp("");
+      setNewEmail("");
+
+      router.push("/login");
+    } catch (error) {
+      toast.error(
+        error.response?.data?.message || "Failed to change email address.",
+      );
+    } finally {
+      setEmailLoading(false);
+    }
+  };
+
   const inputClass =
     "w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-text outline-none transition focus:border-primary";
 
@@ -215,7 +418,7 @@ export default function CandidateEditProfile() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
+            <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_400px]">
               {/* Main Form */}
               <div className="rounded-xl border border-border bg-surface">
                 <form onSubmit={handleSubmit} className="space-y-5 p-5">
@@ -279,15 +482,6 @@ export default function CandidateEditProfile() {
                       </div>
 
                       <div>
-                        <label className={labelClass}>Email Address</label>
-                        <input
-                          value={user?.email || ""}
-                          readOnly
-                          className={`${inputClass} cursor-not-allowed opacity-70`}
-                        />
-                      </div>
-
-                      <div>
                         <label className={labelClass}>Phone Number</label>
                         <input
                           name="phone"
@@ -296,6 +490,71 @@ export default function CandidateEditProfile() {
                           placeholder="Enter phone number"
                           className={inputClass}
                         />
+                      </div>
+
+                      <div className="sm:col-span-2">
+                        <label className={labelClass}>Email Address</label>
+
+                        <div className="rounded-xl border border-border bg-background p-3.5 sm:p-4">
+                          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                            <div className="flex min-w-0 items-center gap-3">
+                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-light text-primary">
+                                <Mail size={19} />
+                              </div>
+
+                              <div className="min-w-0">
+                                <p className="truncate text-sm font-semibold text-text">
+                                  {user?.email || "No email available"}
+                                </p>
+
+                                <div className="mt-1 flex items-center gap-1.5">
+                                  <ShieldCheck
+                                    size={13}
+                                    className="text-emerald-600"
+                                  />
+                                  <span className="text-[11px] font-medium text-emerald-600">
+                                    {user?.isEmailVerified
+                                      ? "Verified Email"
+                                      : "Not Verified"}
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+
+                            {!user?.isEmailVerified ? (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setVerificationOtp("");
+                                  setShowEmailVerifyModal(true);
+                                }}
+                                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-primary/30 bg-primary-light px-3.5 py-2.5 text-xs font-semibold text-primary transition hover:border-primary hover:bg-primary hover:text-white"
+                              >
+                                <ShieldCheck size={14} />
+                                Verify Email
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEmailChangeStep("old");
+                                  setEmailOtp("");
+                                  setNewEmail("");
+                                  setShowEmailChangeModal(true);
+                                }}
+                                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-primary/30 bg-primary-light px-3.5 py-2.5 text-xs font-semibold text-primary transition hover:border-primary hover:bg-primary hover:text-white"
+                              >
+                                <Mail size={14} />
+                                Change Email
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        <p className="mt-1.5 text-[11px] text-text-muted">
+                          Your email address is used for account access and
+                          important notifications.
+                        </p>
                       </div>
 
                       <div>
@@ -536,6 +795,476 @@ export default function CandidateEditProfile() {
               </aside>
             </div>
           </section>
+
+          {showEmailVerifyModal && (
+            <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/50 px-3 py-5 backdrop-blur-[3px]">
+              <div className="relative w-full max-w-md rounded-2xl border border-border bg-surface shadow-2xl">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowEmailVerifyModal(false);
+                    setVerificationOtp("");
+                  }}
+                  className="absolute right-4 top-4 rounded-lg p-2 text-text-muted transition hover:bg-background hover:text-text"
+                >
+                  <X size={19} />
+                </button>
+
+                <div className="border-b border-border p-5">
+                  <div className="flex items-center gap-3 pr-8">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-light text-primary">
+                      <ShieldCheck size={22} />
+                    </div>
+
+                    <div>
+                      <h2 className="text-base font-bold text-text">
+                        Verify Email Address
+                      </h2>
+                      <p className="mt-1 text-xs text-text-muted">
+                        Verify your registered email to secure your account.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="p-5">
+                  <div className="rounded-xl border border-border bg-background p-3">
+                    <p className="text-xs text-text-muted">Registered Email</p>
+                    <p className="mt-1 break-all text-sm font-semibold text-text">
+                      {user?.email}
+                    </p>
+                  </div>
+
+                  <p className="mt-4 text-xs leading-5 text-text-muted">
+                    We will send a 6-digit verification code to your registered
+                    email address.
+                  </p>
+
+                  <button
+                    type="button"
+                    onClick={handleSendVerificationOtp}
+                    disabled={verificationLoading}
+                    className="mt-5 w-full rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {verificationLoading
+                      ? "Sending OTP..."
+                      : "Send Verification Code"}
+                  </button>
+
+                  <div className="mt-5 border-t border-border pt-5">
+                    <label className="mb-2 block text-xs font-semibold text-text">
+                      Enter 6-Digit Verification Code
+                    </label>
+
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={6}
+                      value={verificationOtp}
+                      onChange={(e) =>
+                        setVerificationOtp(
+                          e.target.value.replace(/\D/g, "").slice(0, 6),
+                        )
+                      }
+                      placeholder="Enter OTP"
+                      className={`${inputClass} text-center text-lg font-bold tracking-[0.4em]`}
+                    />
+
+                    <button
+                      type="button"
+                      onClick={handleVerifyEmailOtp}
+                      disabled={
+                        verificationOtp.length !== 6 || verificationLoading
+                      }
+                      className="mt-3 w-full rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {verificationLoading ? "Verifying..." : "Verify Email"}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="border-t border-border px-5 py-3">
+                  <p className="text-center text-[10px] text-text-muted">
+                    <ShieldCheck
+                      size={12}
+                      className="mr-1 inline text-emerald-600"
+                    />
+                    Your email verification is protected.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {showEmailChangeModal && (
+            <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 px-3 py-5 backdrop-blur-[3px]">
+              <div className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-border bg-surface shadow-2xl">
+                {/* Header */}
+                <div className="border-b border-border p-5 sm:p-6">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowEmailChangeModal(false);
+                      setEmailChangeStep("old");
+                      setEmailOtp("");
+                      setNewEmail("");
+                    }}
+                    className="absolute right-5 top-5 rounded-lg p-2 text-text-muted transition hover:bg-background hover:text-text"
+                  >
+                    <X size={19} />
+                  </button>
+
+                  <div className="flex items-center gap-3 pr-8">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-light text-primary">
+                      <Mail size={21} />
+                    </div>
+
+                    <div>
+                      <h2 className="text-base font-bold text-text">
+                        Change Email Address
+                      </h2>
+                      <p className="mt-1 text-xs text-text-muted">
+                        Securely update your registered email.
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Progress */}
+                  <div className="mt-6 grid grid-cols-5 gap-2">
+                    {[
+                      { key: "old", label: "Current" },
+                      { key: "verify-old", label: "Verify Current" },
+                      { key: "new", label: "New Email" },
+                      { key: "verify", label: "Verify New" },
+                      { key: "confirm", label: "Confirm" },
+                    ].map((step, index) => {
+                      const steps = [
+                        "old",
+                        "verify-old",
+                        "new",
+                        "verify",
+                        "confirm",
+                      ];
+
+                      const activeIndex = steps.indexOf(emailChangeStep);
+                      const completed = index < activeIndex;
+                      const active = index === activeIndex;
+
+                      return (
+                        <div key={step.key}>
+                          <div
+                            className={`h-1.5 rounded-full ${
+                              completed || active ? "bg-primary" : "bg-border"
+                            }`}
+                          />
+                          <p
+                            className={`mt-2 text-center text-[10px] font-semibold ${
+                              active || completed
+                                ? "text-primary"
+                                : "text-text-muted"
+                            }`}
+                          >
+                            {step.label}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Body */}
+                <div className="p-5 sm:p-6">
+                  {emailChangeStep === "old" && (
+                    <div>
+                      <div className="mb-5 rounded-xl border border-border bg-background p-4">
+                        <p className="text-xs text-text-muted">
+                          Current Email Address
+                        </p>
+                        <p className="mt-1 break-all text-sm font-semibold text-text">
+                          {user?.email}
+                        </p>
+                      </div>
+
+                      <h3 className="text-sm font-bold text-text">
+                        Verify your current email
+                      </h3>
+                      <p className="mt-2 text-xs leading-5 text-text-muted">
+                        We will send a 6-digit verification code to your current
+                        registered email address.
+                      </p>
+
+                      <button
+                        type="button"
+                        onClick={handleSendOldEmailOtp}
+                        disabled={emailLoading}
+                        className="mt-5 flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        <Mail size={16} />
+                        {emailLoading
+                          ? "Sending OTP..."
+                          : "Send Verification Code"}
+                      </button>
+                    </div>
+                  )}
+
+                  {emailChangeStep === "verify-old" && (
+                    <div>
+                      <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-primary-light text-primary">
+                        <ShieldCheck size={27} />
+                      </div>
+
+                      <h3 className="text-center text-sm font-bold text-text">
+                        Verify Your Current Email
+                      </h3>
+
+                      <p className="mt-2 text-center text-xs text-text-muted">
+                        Enter the 6-digit code sent to
+                      </p>
+
+                      <p className="mt-1 break-all text-center text-sm font-semibold text-text">
+                        {user?.email}
+                      </p>
+
+                      <label className="mb-2 mt-6 block text-xs font-semibold text-text">
+                        Verification Code
+                      </label>
+
+                      <div className="flex justify-center gap-2 sm:gap-3">
+                        {Array.from({ length: 6 }).map((_, index) => (
+                          <input
+                            key={index}
+                            type="text"
+                            inputMode="numeric"
+                            maxLength={1}
+                            value={emailOtp[index] || ""}
+                            onChange={(e) => {
+                              const digit = e.target.value
+                                .replace(/\D/g, "")
+                                .slice(-1);
+                              const updatedOtp = emailOtp.split("");
+
+                              updatedOtp[index] = digit;
+                              setEmailOtp(updatedOtp.join("").slice(0, 6));
+
+                              if (digit) {
+                                e.target.nextElementSibling?.focus();
+                              }
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === "Backspace" && !emailOtp[index]) {
+                                e.target.previousElementSibling?.focus();
+                              }
+                            }}
+                            className="h-12 w-11 rounded-lg border border-border bg-background text-center text-lg font-bold text-text outline-none focus:border-primary sm:h-14 sm:w-12"
+                          />
+                        ))}
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={emailOtp.length !== 6 || emailLoading}
+                        onClick={handleVerifyOldEmailOtp}
+                        className="mt-5 w-full rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {emailLoading ? "Verifying..." : "Verify Current Email"}
+                      </button>
+                    </div>
+                  )}
+
+                  {emailChangeStep === "new" && (
+                    <div>
+                      <h3 className="text-sm font-bold text-text">
+                        Enter your new email address
+                      </h3>
+                      <p className="mt-2 text-xs leading-5 text-text-muted">
+                        Enter the email address you want to use for your JobNexa
+                        account.
+                      </p>
+
+                      <label className="mb-1.5 mt-5 block text-xs font-semibold text-text">
+                        New Email Address
+                      </label>
+                      <div className="relative">
+                        <Mail
+                          size={17}
+                          className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"
+                        />
+                        <input
+                          type="email"
+                          value={newEmail}
+                          onChange={(e) => setNewEmail(e.target.value)}
+                          placeholder="Enter new email address"
+                          className={`${inputClass} pl-10`}
+                        />
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={
+                          !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail.trim()) ||
+                          newEmail.trim().toLowerCase() ===
+                            user?.email?.toLowerCase() ||
+                          emailLoading
+                        }
+                        onClick={handleSendNewEmailOtp}
+                        className="mt-5 w-full rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {emailLoading ? "Sending OTP..." : "Continue"}
+                      </button>
+                    </div>
+                  )}
+
+                  {emailChangeStep === "verify" && (
+                    <div>
+                      <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-primary-light text-primary">
+                        <ShieldCheck size={27} />
+                      </div>
+
+                      <h3 className="text-center text-sm font-bold text-text">
+                        Verify Your New Email
+                      </h3>
+                      <p className="mt-2 text-center text-xs leading-5 text-text-muted">
+                        Enter the 6-digit code sent to
+                      </p>
+                      <p className="mt-1 break-all text-center text-sm font-semibold text-text">
+                        {newEmail || "your new email address"}
+                      </p>
+
+                      <label className="mb-2 mt-6 block text-xs font-semibold text-text">
+                        Verification Code
+                      </label>
+
+                      <div className="mt-2 flex justify-center gap-2 sm:gap-3">
+                        {Array.from({ length: 6 }).map((_, index) => (
+                          <input
+                            key={index}
+                            type="text"
+                            inputMode="numeric"
+                            maxLength={1}
+                            value={emailOtp[index] || ""}
+                            onPaste={(e) => {
+                              e.preventDefault();
+
+                              const pastedOtp = e.clipboardData
+                                .getData("text")
+                                .replace(/\D/g, "")
+                                .slice(0, 6);
+
+                              setEmailOtp(pastedOtp);
+
+                              const inputs =
+                                e.currentTarget.parentElement.querySelectorAll(
+                                  "input",
+                                );
+
+                              inputs[Math.min(pastedOtp.length, 5)]?.focus();
+                            }}
+                            onChange={(e) => {
+                              const digit = e.target.value.replace(/\D/g, "");
+
+                              const updatedOtp = emailOtp.split("");
+                              updatedOtp[index] = digit;
+                              setEmailOtp(updatedOtp.join("").slice(0, 6));
+
+                              if (digit) {
+                                e.target.nextElementSibling?.focus();
+                              }
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === "Backspace" && !emailOtp[index]) {
+                                e.target.previousElementSibling?.focus();
+                              }
+                            }}
+                            className="h-12 w-11 rounded-lg border border-border bg-background text-center text-lg font-bold text-text outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 sm:h-14 sm:w-12"
+                          />
+                        ))}
+                      </div>
+
+                      <p className="mt-3 text-center text-xs text-text-muted">
+                        Didn't receive the code?{" "}
+                        <button
+                          type="button"
+                          disabled
+                          className="font-semibold text-primary opacity-60"
+                        >
+                          Resend OTP
+                        </button>
+                      </p>
+
+                      <button
+                        type="button"
+                        disabled={emailOtp.length !== 6 || emailLoading}
+                        onClick={handleVerifyNewEmailOtp}
+                        className="mt-5 w-full rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {emailLoading ? "Verifying..." : "Verify Email"}
+                      </button>
+                    </div>
+                  )}
+
+                  {emailChangeStep === "confirm" && (
+                    <div>
+                      <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+                        <CheckCircle2 size={28} />
+                      </div>
+
+                      <h3 className="text-center text-sm font-bold text-text">
+                        Confirm Email Change
+                      </h3>
+                      <p className="mt-2 text-center text-xs leading-5 text-text-muted">
+                        Both email addresses are ready for verification
+                        confirmation.
+                      </p>
+
+                      <div className="mt-5 space-y-3 rounded-xl border border-border bg-background p-4">
+                        <div>
+                          <p className="text-[11px] text-text-muted">
+                            Current Email
+                          </p>
+                          <p className="mt-1 break-all text-xs font-semibold text-text">
+                            {user?.email}
+                          </p>
+                        </div>
+
+                        <div className="border-t border-border" />
+
+                        <div>
+                          <p className="text-[11px] text-text-muted">
+                            New Email
+                          </p>
+                          <p className="mt-1 break-all text-xs font-semibold text-primary">
+                            {newEmail}
+                          </p>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={handleChangeEmail}
+                        disabled={emailLoading}
+                        className="mt-5 w-full rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {emailLoading
+                          ? "Changing Email..."
+                          : "Confirm & Change Email"}
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* Footer */}
+                <div className="border-t border-border px-5 py-3 sm:px-6">
+                  <p className="text-center text-[10px] text-text-muted">
+                    <ShieldCheck
+                      size={12}
+                      className="mr-1 inline text-emerald-600"
+                    />
+                    Your account security is our priority.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
         </main>
       )}
     </>

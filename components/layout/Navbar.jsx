@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 
 import ThemeSwitcher from "@/components/common/ThemeSwitcher";
 import axiosInstance from "@/lib/axios";
+import NotificationDropdown from "../common/NotificationDropdown";
 
 const navLinks = [
   { name: "Home", href: "/" },
@@ -110,6 +111,8 @@ export default function Navbar() {
         <div className="hidden items-center gap-3 md:flex">
           <ThemeSwitcher />
 
+          {!authLoading && user && <NotificationDropdown />}
+
           {!authLoading && !user && (
             <>
               <Link
@@ -175,11 +178,15 @@ export default function Navbar() {
               )}
             </div>
           )}
+          
+          
         </div>
 
         {/* Mobile Actions */}
         <div className="flex items-center gap-2 md:hidden">
           <ThemeSwitcher />
+
+          {!authLoading && user && <NotificationDropdown />}
 
           <button
             type="button"

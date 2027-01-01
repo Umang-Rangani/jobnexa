@@ -5,6 +5,7 @@ import { getAuthUser } from "@/lib/auth";
 
 import Interview from "@/models/Interview";
 
+
 export async function GET() {
   try {
     // Authentication
@@ -42,7 +43,7 @@ export async function GET() {
           select: "companyName logo",
         },
       })
-      .sort({ interviewDate: 1 });
+      .sort({ createdAt: -1 });
 
     return NextResponse.json({
       success: true,
