@@ -17,6 +17,7 @@ export async function GET(request, { params }) {
 
     // 2. Recruiter Role
     if (user.role !== "recruiter") {
+      
       return Response.json(
         { message: "Access denied. Recruiter only." },
         { status: 403 },

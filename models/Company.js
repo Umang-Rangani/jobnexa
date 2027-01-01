@@ -2,12 +2,10 @@ import mongoose from "mongoose";
 
 const companySchema = new mongoose.Schema(
   {
-    // Company કયા Recruiter ની છે?
     recruiter: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "UserJobnexa",
-      required: true,
-      unique: true,
+      default: null,
     },
 
     companyName: {
@@ -68,8 +66,20 @@ const companySchema = new mongoose.Schema(
       default: "",
     },
   },
+
   {
     timestamps: true,
+  },
+);
+
+companySchema.index(
+  { recruiter: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      recruiter: { $type: "objectId" },
+    },
+    name: "recruiter_unique",
   },
 );
 

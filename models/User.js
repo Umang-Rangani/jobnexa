@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 
 const userSchema = new mongoose.Schema(
   {
+    // Basic Information
     name: {
       type: String,
       required: [true, "Name is required"],
@@ -16,18 +17,29 @@ const userSchema = new mongoose.Schema(
       trim: true,
     },
 
+    // Admin Personal Email (Optional)
+    personalEmail: {
+      type: String,
+      default: "",
+      lowercase: true,
+      trim: true,
+    },
+
     password: {
       type: String,
       required: [true, "Password is required"],
       select: false,
     },
 
+    // User Role
     role: {
       type: String,
       enum: ["candidate", "recruiter", "companyOwner", "superadmin"],
       default: "candidate",
+      required: true,
     },
 
+    // Account Status
     isActive: {
       type: Boolean,
       default: true,
@@ -38,9 +50,124 @@ const userSchema = new mongoose.Schema(
       default: 0,
     },
 
+    // Email Verification
     isEmailVerified: {
       type: Boolean,
       default: false,
+    },
+
+    // Admin Approval System
+    approvalStatus: {
+      type: String,
+      enum: ["not_required", "pending", "approved", "rejected"],
+      default: "not_required",
+    },
+
+    approvedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "UserJobnexa",
+      default: null,
+    },
+
+    approvedAt: {
+      type: Date,
+      default: null,
+    },
+
+    rejectedAt: {
+      type: Date,
+      default: null,
+    },
+
+    rejectionReason: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+
+    // Recruiter Company Assignment
+    company: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "CompanyJobnexa",
+      default: null,
+    },
+
+    // Recruiter Permissions (Controlled by Admin)
+    permissions: {
+      viewDashboard: {
+        type: Boolean,
+        default: false,
+      },
+
+      viewCompany: {
+        type: Boolean,
+        default: false,
+      },
+
+      editCompany: {
+        type: Boolean,
+        default: false,
+      },
+
+      postJob: {
+        type: Boolean,
+        default: false,
+      },
+
+      editJob: {
+        type: Boolean,
+        default: false,
+      },
+
+      manageJobs: {
+        type: Boolean,
+        default: false,
+      },
+
+      viewApplications: {
+        type: Boolean,
+        default: false,
+      },
+
+      updateApplications: {
+        type: Boolean,
+        default: false,
+      },
+
+      viewCandidates: {
+        type: Boolean,
+        default: false,
+      },
+
+      viewResumes: {
+        type: Boolean,
+        default: false,
+      },
+
+      scheduleInterviews: {
+        type: Boolean,
+        default: false,
+      },
+
+      manageInterviews: {
+        type: Boolean,
+        default: false,
+      },
+
+      viewAnalytics: {
+        type: Boolean,
+        default: false,
+      },
+
+      canChangePassword: {
+        type: Boolean,
+        default: false,
+      },
+    },
+
+    profileImage: {
+      type: String,
+      default: "",
     },
 
     // Email Change OTP
@@ -51,6 +178,11 @@ const userSchema = new mongoose.Schema(
     },
 
     emailChangeOldEmailVerified: {
+      type: Boolean,
+      default: false,
+    },
+
+    emailChangeNewEmailVerified: {
       type: Boolean,
       default: false,
     },
@@ -78,11 +210,6 @@ const userSchema = new mongoose.Schema(
       default: null,
       lowercase: true,
       trim: true,
-    },
-
-    profileImage: {
-      type: String,
-      default: "",
     },
 
     // Email Verification OTP
@@ -117,42 +244,6 @@ const userSchema = new mongoose.Schema(
       select: false,
     },
 
-    // Notification Preferences
-    notificationPreferences: {
-      applicationUpdates: {
-        type: Boolean,
-        default: true,
-      },
-      interviewAlerts: {
-        type: Boolean,
-        default: true,
-      },
-      jobRecommendations: {
-        type: Boolean,
-        default: true,
-      },
-      emailNotifications: {
-        type: Boolean,
-        default: true,
-      },
-    },
-
-    // Privacy Settings
-    privacySettings: {
-      profileVisibility: {
-        type: Boolean,
-        default: true,
-      },
-      resumeVisibility: {
-        type: Boolean,
-        default: true,
-      },
-      recruiterContact: {
-        type: Boolean,
-        default: true,
-      },
-    },
-
     passwordResetOTPExpires: {
       type: Date,
       default: null,
@@ -181,6 +272,42 @@ const userSchema = new mongoose.Schema(
       type: Date,
       default: null,
       select: false,
+    },
+
+    // Notification Preferences
+    notificationPreferences: {
+      applicationUpdates: {
+        type: Boolean,
+        default: true,
+      },
+
+      interviewAlerts: {
+        type: Boolean,
+        default: true,
+      },
+
+      jobRecommendations: {
+        type: Boolean,
+        default: true,
+      },
+    },
+
+    // Privacy Settings
+    privacySettings: {
+      profileVisibility: {
+        type: Boolean,
+        default: true,
+      },
+
+      resumeVisibility: {
+        type: Boolean,
+        default: true,
+      },
+
+      recruiterContact: {
+        type: Boolean,
+        default: true,
+      },
     },
   },
   {

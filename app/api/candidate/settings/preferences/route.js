@@ -53,7 +53,7 @@ export async function PATCH(request) {
 
     const authUser = await getAuthUser();
 
-  if (!authUser) {
+    if (!authUser) {
       return Response.json(
         { message: "Unauthorized. Please login." },
         { status: 401 },
@@ -73,7 +73,6 @@ export async function PATCH(request) {
       "applicationUpdates",
       "interviewAlerts",
       "jobRecommendations",
-      "emailNotifications",
     ];
 
     const privacyFields = [

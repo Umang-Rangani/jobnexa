@@ -65,7 +65,6 @@ export default function CandidateSettingsPage() {
     applicationUpdates: true,
     interviewAlerts: true,
     jobRecommendations: true,
-    emailNotifications: true,
   });
 
   const [privacy, setPrivacy] = useState({
@@ -464,12 +463,6 @@ export default function CandidateSettingsPage() {
       title: "Job Recommendations",
       description: "Receive relevant job opportunities based on your profile.",
       icon: Bell,
-    },
-    {
-      key: "emailNotifications",
-      title: "Email Notifications",
-      description: "Allow JobNexa to send account-related email updates.",
-      icon: Mail,
     },
   ];
 
@@ -1436,8 +1429,10 @@ export default function CandidateSettingsPage() {
                 </div>
               </section>
 
+            </div>
+          </div>
               {/* SECURITY FOOTER */}
-              <div className="flex items-start gap-3 rounded-xl border border-border bg-surface p-4">
+              <div className="flex items-start gap-3 rounded-xl border border-border bg-surface p-4 mt-2.5">
                 <ShieldCheck
                   size={19}
                   className="mt-0.5 shrink-0 text-primary"
@@ -1454,8 +1449,6 @@ export default function CandidateSettingsPage() {
                   </p>
                 </div>
               </div>
-            </div>
-          </div>
         </section>
       </main>
 
